@@ -41,7 +41,10 @@ import { supabase } from './supabaseClient';
 import { TUTORS, COURSES, LANGUAGES, Tutor, Course } from './data';
 
 type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests';
-const SITE_LOGO_URL = "Polygo_Website_Logo.png";
+
+// --- CONFIGURATION ---
+const SITE_LOGO_URL = ""; // Paste your logo image URL here (e.g., https://example.com/logo.png)
+
 export default function App() {
   const [view, setView] = useState<View>('home');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -125,18 +128,27 @@ export default function App() {
       <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'glass py-3 shadow-sm' : 'bg-transparent py-5'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('home')}>
-            <div className="w-12 h-12 bg-[#2563EB] rounded-2xl flex items-center justify-center text-white shadow-lg shadow-blue-100 relative overflow-hidden group">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.2),transparent)]"></div>
-              <Globe size={24} className="text-white relative z-10" />
-              <div className="absolute top-1 right-1">
-                <div className="w-4 h-4 bg-orange-500 rounded-full flex items-center justify-center">
-                  <span className="text-[8px] font-black">^</span>
+            {SITE_LOGO_URL ? (
+              <img 
+                src={SITE_LOGO_URL} 
+                alt="PolyGo Logo" 
+                className="h-12 w-auto object-contain"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <div className="w-12 h-12 bg-[#2563EB] rounded-2xl flex items-center justify-center text-white shadow-lg shadow-blue-100 relative overflow-hidden group">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.2),transparent)]"></div>
+                <Globe size={24} className="text-white relative z-10" />
+                <div className="absolute top-1 right-1">
+                  <div className="w-4 h-4 bg-orange-500 rounded-full flex items-center justify-center">
+                    <span className="text-[8px] font-black">^</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
             <div className="flex flex-col">
               <span className="text-2xl font-black tracking-tight text-[#1E3A8A] leading-none">PolyGo</span>
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mt-1">Pathways to Fluency</span>
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mt-1">Academic Language Excellence</span>
             </div>
           </div>
 
@@ -226,12 +238,21 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
           <div className="col-span-1 md:col-span-1">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-[#2563EB] rounded-xl flex items-center justify-center text-white shadow-lg relative overflow-hidden group">
-                <Globe size={20} className="text-white relative z-10" />
-              </div>
+              {SITE_LOGO_URL ? (
+                <img 
+                  src={SITE_LOGO_URL} 
+                  alt="PolyGo Logo" 
+                  className="h-10 w-auto object-contain brightness-0 invert"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <div className="w-10 h-10 bg-[#2563EB] rounded-xl flex items-center justify-center text-white shadow-lg relative overflow-hidden group">
+                  <Globe size={20} className="text-white relative z-10" />
+                </div>
+              )}
               <div className="flex flex-col">
                 <span className="text-xl font-black tracking-tight text-white leading-none">PolyGo</span>
-                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">Pathways to Fluency</span>
+                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">Academic Language Excellence</span>
               </div>
             </div>
             <p className="text-slate-400 text-sm leading-relaxed mb-6">
