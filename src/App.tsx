@@ -41,7 +41,7 @@ import { supabase } from './supabaseClient';
 import { TUTORS, COURSES, LANGUAGES, Tutor, Course } from './data';
 
 type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests';
-
+const SITE_LOGO_URL = "Polygo_Website_Logo.png";
 export default function App() {
   const [view, setView] = useState<View>('home');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
