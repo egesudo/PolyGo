@@ -36,14 +36,61 @@ import {
   Timer,
   BarChart3,
   ChevronLeft,
+  Trash2,
+  Sparkles,
+  Plus,
+  Edit,
+  BookMarked,
 } from 'lucide-react';
+import { GoogleGenAI, Type } from "@google/genai";
 import { supabase } from './supabaseClient';
 import { TUTORS, COURSES, LANGUAGES, Tutor, Course } from './data';
 
-type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests';
+type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary';
 
 // --- CONFIGURATION ---
-const SITE_LOGO_URL = "/Logo.png"; // Paste your logo image URL here (e.g., https://example.com/logo.png)
+// Site logo is now a high-fidelity SVG component for guaranteed visibility.
+
+function Logo({ light = false, horizontal = false }: { light?: boolean; horizontal?: boolean }) {
+  const colorClass = light ? "text-white" : "text-[#1E3A8A]";
+  const iconColor = light ? "#FFFFFF" : "#0D9488";
+  const brandColor = light ? "#FFFFFF" : "#1E3A8A";
+  
+  if (horizontal) {
+    return (
+      <div className="flex items-center gap-3 h-10 overflow-visible">
+        <svg width="42" height="42" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 drop-shadow-sm overflow-visible">
+          {/* Mortarboard Cap */}
+          <path d="M50 20L85 38L50 56L15 38L50 20Z" fill={iconColor} />
+          <path d="M35 48V58C35 58 42 63 50 63C58 63 65 58 65 58V48" stroke={iconColor} strokeWidth="6" strokeLinecap="round" />
+          
+          {/* Laurel Wreath */}
+          <path d="M25 80C15 70 10 55 10 40M75 80C85 70 90 55 90 40" stroke={iconColor} strokeWidth="4" strokeLinecap="round" strokeDasharray="1 8" />
+          <path d="M50 90C40 90 30 85 25 80M50 90C60 90 70 85 75 80" stroke={iconColor} strokeWidth="4" strokeLinecap="round" />
+        </svg>
+        <div className="flex flex-col justify-center">
+          <span className={`text-xl font-bold tracking-tight ${colorClass} leading-tight`}>PolyGo</span>
+          <span className={`text-[7px] font-bold ${light ? 'text-slate-300' : 'text-slate-500'} uppercase tracking-[0.25em] leading-tight`}>Language Excellence</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-center">
+      <svg width="80" height="80" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="drop-shadow-md overflow-visible">
+        <path d="M50 15L90 35L50 55L10 35L50 15Z" fill={iconColor} />
+        <path d="M30 45V60C30 60 40 68 50 68C60 68 70 60 70 60V45" stroke={iconColor} strokeWidth="6" strokeLinecap="round" />
+        <path d="M25 85C10 70 10 50 10 35M75 85C90 70 90 50 90 35" stroke={iconColor} strokeWidth="4" strokeLinecap="round" strokeDasharray="1 10" />
+        <path d="M50 95C35 95 25 90 20 85M50 95C65 95 75 90 80 85" stroke={iconColor} strokeWidth="4" strokeLinecap="round" />
+      </svg>
+      <div className="flex flex-col items-center mt-2">
+        <span className={`text-3xl font-black tracking-tighter ${colorClass} leading-none`}>PolyGo</span>
+        <span className={`text-[10px] font-bold ${light ? 'text-slate-400' : 'text-slate-500'} uppercase tracking-[0.4em] mt-2`}>Academic Language Excellence</span>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   const [view, setView] = useState<View>('home');
@@ -125,50 +172,31 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Navigation */}
-      <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'glass py-3 shadow-sm' : 'bg-transparent py-5'}`}>
+      <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'glass py-2 shadow-sm border-b border-slate-200/50' : 'bg-transparent py-4'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('home')}>
-            {SITE_LOGO_URL ? (
-              <img 
-                src={SITE_LOGO_URL} 
-                alt="PolyGo Logo" 
-                className="h-12 w-auto object-contain"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <div className="w-12 h-12 bg-[#2563EB] rounded-2xl flex items-center justify-center text-white shadow-lg shadow-blue-100 relative overflow-hidden group">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.2),transparent)]"></div>
-                <Globe size={24} className="text-white relative z-10" />
-                <div className="absolute top-1 right-1">
-                  <div className="w-4 h-4 bg-orange-500 rounded-full flex items-center justify-center">
-                    <span className="text-[8px] font-black">^</span>
-                  </div>
-                </div>
-              </div>
-            )}
-            <div className="flex flex-col">
-              <span className="text-2xl font-black tracking-tight text-[#1E3A8A] leading-none">PolyGo</span>
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mt-1">Academic Language Excellence</span>
-            </div>
-          </div>
+          <button className="flex items-center group transition-all duration-300 overflow-visible" onClick={() => navigate('home')}>
+            <Logo horizontal={true} />
+          </button>
 
           {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-8">
             <button onClick={() => navigate('home')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'home' ? 'text-primary' : 'text-slate-600'}`}>Home</button>
             <button onClick={() => navigate('browse')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'browse' ? 'text-primary' : 'text-slate-600'}`}>Browse Tutors</button>
             <button onClick={() => navigate('practice-tests')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'practice-tests' ? 'text-primary' : 'text-slate-600'}`}>Practice Tests</button>
-            <button className="text-sm font-semibold text-slate-600 hover:text-primary transition-colors">Career Programs</button>
+            {session && <button onClick={() => navigate('vocabulary')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'vocabulary' ? 'text-primary' : 'text-slate-600'}`}>My Vocabulary</button>}
           </div>
 
           <div className="hidden md:flex items-center gap-4">
             {session ? (
               <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-100 cursor-pointer hover:bg-slate-100 transition-colors" onClick={() => navigate('dashboard')}>
-                  <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-bold">
-                    {session.user.email?.[0].toUpperCase()}
+                <button className="flex items-center gap-4" onClick={() => navigate('dashboard')}>
+                  <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors">
+                    <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-bold">
+                      {session.user.email?.[0].toUpperCase()}
+                    </div>
+                    <span className="text-xs font-bold text-slate-600 truncate max-w-[100px]">{session.user.email}</span>
                   </div>
-                  <span className="text-xs font-bold text-slate-600 truncate max-w-[100px]">{session.user.email}</span>
-                </div>
+                </button>
                 <button onClick={() => navigate('dashboard')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'dashboard' ? 'text-primary' : 'text-slate-600'}`}>Dashboard</button>
                 <button onClick={handleSignOut} className="text-sm font-semibold text-rose-500 hover:text-rose-600 transition-colors">Sign Out</button>
               </div>
@@ -199,8 +227,8 @@ export default function App() {
                 <button onClick={() => navigate('home')} className="text-left text-lg font-semibold text-slate-900">Home</button>
                 <button onClick={() => navigate('browse')} className="text-left text-lg font-semibold text-slate-900">Browse Tutors</button>
                 <button onClick={() => navigate('practice-tests')} className="text-left text-lg font-semibold text-slate-900">Practice Tests</button>
+                {session && <button onClick={() => navigate('vocabulary')} className="text-left text-lg font-semibold text-slate-900">My Vocabulary</button>}
                 {session && <button onClick={() => navigate('dashboard')} className="text-left text-lg font-semibold text-slate-900">My Dashboard</button>}
-                <button className="text-left text-lg font-semibold text-slate-900">Career Programs</button>
                 {session ? (
                   <>
                     <div className="flex items-center gap-3 py-3 border-t border-slate-50">
@@ -230,6 +258,7 @@ export default function App() {
           {view === 'auth' && <AuthView navigate={navigate} />}
           {view === 'dashboard' && <DashboardView session={session} navigate={navigate} />}
           {view === 'practice-tests' && <PracticeTestsView session={session} navigate={navigate} />}
+          {view === 'vocabulary' && <VocabularyView session={session} navigate={navigate} />}
         </AnimatePresence>
       </main>
 
@@ -237,41 +266,26 @@ export default function App() {
       <footer className="bg-slate-900 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
           <div className="col-span-1 md:col-span-1">
-            <div className="flex items-center gap-3 mb-6">
-              {SITE_LOGO_URL ? (
-                <img 
-                  src={SITE_LOGO_URL} 
-                  alt="PolyGo Logo" 
-                  className="h-10 w-auto object-contain brightness-0 invert"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <div className="w-10 h-10 bg-[#2563EB] rounded-xl flex items-center justify-center text-white shadow-lg relative overflow-hidden group">
-                  <Globe size={20} className="text-white relative z-10" />
-                </div>
-              )}
-              <div className="flex flex-col">
-                <span className="text-xl font-black tracking-tight text-white leading-none">PolyGo</span>
-                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">Academic Language Excellence</span>
-              </div>
+            <div className="mb-8">
+              <Logo light={true} horizontal={true} />
             </div>
             <p className="text-slate-400 text-sm leading-relaxed mb-6">
               Empowering professionals to break language barriers and excel in their global careers through industry-specific learning.
             </p>
             <div className="flex gap-4">
               {/* Social icons placeholder */}
-              <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary transition-colors cursor-pointer"><Globe size={16} /></div>
-              <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary transition-colors cursor-pointer"><Users size={16} /></div>
+              <button className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary transition-colors"><Globe size={16} /></button>
+              <button className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary transition-colors"><Users size={16} /></button>
             </div>
           </div>
           
           <div>
             <h4 className="font-bold mb-6">Platform</h4>
             <ul className="space-y-4 text-slate-400 text-sm">
-              <li><button className="hover:text-white transition-colors">Browse Tutors</button></li>
-              <li><button className="hover:text-white transition-colors">Career Courses</button></li>
+              <li><button onClick={() => navigate('browse')} className="hover:text-white transition-colors">Browse Tutors</button></li>
+              <li><button onClick={() => navigate('vocabulary')} className={`hover:text-white transition-colors ${view === 'vocabulary' ? 'text-white font-bold' : ''}`}>My Vocabulary</button></li>
+              <li><button onClick={() => navigate('practice-tests')} className="hover:text-white transition-colors">Practice Tests</button></li>
               <li><button className="hover:text-white transition-colors">AI Matching</button></li>
-              <li><button className="hover:text-white transition-colors">Group Classes</button></li>
             </ul>
           </div>
 
@@ -303,7 +317,7 @@ export default function App() {
   );
 }
 
-function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: () => void }) {
+function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (t?: Tutor) => void }) {
   const [activeCategory, setActiveCategory] = useState('All Categories');
 
   const filteredCourses = activeCategory === 'All Categories' 
@@ -344,7 +358,7 @@ function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (
                 <span className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-1">For my career in</span>
                 <div className="flex items-center gap-2">
                   <Briefcase className="text-slate-400" size={16} />
-                  <select className="w-full outline-none text-slate-900 font-semibold bg-transparent cursor-pointer text-sm">
+                  <select className="w-full outline-none text-slate-900 font-semibold bg-transparent text-sm">
                     <option>Software Engineering</option>
                     <option>Business</option>
                     <option>Medical</option>
@@ -363,17 +377,17 @@ function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (
             </div>
 
             <div className="flex items-center gap-8 pt-4">
-              <div className="flex flex-col">
+              <div className="flex flex-col cursor-default">
                 <span className="text-2xl font-bold text-slate-900">12k+</span>
                 <span className="text-sm text-slate-500 font-medium">Certified Tutors</span>
               </div>
               <div className="w-px h-10 bg-slate-200"></div>
-              <div className="flex flex-col">
+              <div className="flex flex-col cursor-default">
                 <span className="text-2xl font-bold text-slate-900">4.9/5</span>
                 <span className="text-sm text-slate-500 font-medium">Student Rating</span>
               </div>
               <div className="w-px h-10 bg-slate-200"></div>
-              <div className="flex flex-col">
+              <div className="flex flex-col cursor-default">
                 <span className="text-2xl font-bold text-slate-900">150+</span>
                 <span className="text-sm text-slate-500 font-medium">Career Paths</span>
               </div>
@@ -446,16 +460,16 @@ function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (
       <section className="bg-[#F1F5F9] py-12 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-900 cursor-default">
               <Cpu size={16} className="text-primary" />
               AI-Recommended Tutors 
               <span className="bg-gradient-to-r from-[#818CF8] to-[#C084FC] text-white text-[10px] px-2 py-0.5 rounded">Suggested for You</span>
             </div>
             <button onClick={() => navigate('browse')} className="text-sm font-bold text-primary hover:underline">View All Tutors</button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {TUTORS.slice(0, 8).map((tutor) => (
-              <TutorCard key={tutor.id} tutor={tutor} onBook={onBook} />
+              <TutorCard key={tutor.id} tutor={tutor} onBook={() => onBook(tutor)} />
             ))}
           </div>
         </div>
@@ -470,7 +484,7 @@ function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (
             <p className="text-slate-500 max-w-xl">Learn any of our 42 languages from native-speaking tutors. Beginner to advanced.</p>
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex bg-slate-100 p-1 rounded-full">
+            <div className="flex bg-slate-100 p-1 rounded-full cursor-default">
               <button className="bg-white text-primary px-4 py-2 rounded-full text-sm font-bold shadow-sm flex items-center gap-2">
                 <Globe size={14} /> Direct Languages
               </button>
@@ -485,7 +499,7 @@ function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
           {LANGUAGES.map((lang) => (
-            <div key={lang.name} className="bg-white p-6 rounded-xl border border-slate-100 hover:border-primary hover:shadow-xl hover:shadow-blue-50 transition-all cursor-pointer group text-center relative overflow-hidden">
+            <button key={lang.name} className="bg-white p-6 rounded-xl border border-slate-100 hover:border-primary hover:shadow-xl hover:shadow-blue-50 transition-all group text-center relative overflow-hidden">
               <div className="w-16 h-12 mx-auto mb-4 rounded-md overflow-hidden shadow-sm border border-slate-100">
                 <img src={lang.flag} alt={lang.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
               </div>
@@ -496,98 +510,14 @@ function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (
                   {lang.badge}
                 </div>
               )}
-            </div>
+            </button>
           ))}
-          <div className="bg-slate-50 p-6 rounded-xl border border-dashed border-slate-200 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-100 transition-all">
+          <button className="bg-slate-50 p-6 rounded-xl border border-dashed border-slate-200 flex flex-col items-center justify-center text-center hover:bg-slate-100 transition-all">
             <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm mb-3">
               <Globe size={20} className="text-slate-400" />
             </div>
             <span className="text-sm font-bold text-slate-900">+27 more</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Career Learning Section */}
-      <section className="bg-white py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-            <div className="space-y-4">
-              <h2 className="text-4xl font-[800] text-slate-900 tracking-tight">Job-Specific Language Courses</h2>
-              <p className="text-slate-500 max-w-xl">Specialized programs designed for your industry. Learn the vocabulary, culture, and communication skills your career demands.</p>
-            </div>
-            <button onClick={() => navigate('browse')} className="bg-white border-2 border-primary text-primary px-6 py-2 rounded-full font-bold text-sm hover:bg-primary hover:text-white transition-all flex items-center gap-2">
-              Browse All Programs <ArrowRight size={16} />
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-3 mb-12">
-            {['All Categories', 'Business & Trade', 'Tech & IT', 'Tourism & Hospitality', 'Healthcare & Medical', 'Legal & Finance', 'Engineering', 'Academic & Exam Prep', 'Creative & Media'].map((cat, i) => (
-              <button 
-                key={cat} 
-                onClick={() => setActiveCategory(cat)}
-                className={`px-5 py-2 rounded-full font-bold text-[13px] transition-all flex items-center gap-2 ${activeCategory === cat ? 'bg-primary text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-primary hover:text-primary'}`}
-              >
-                {cat === 'Business & Trade' && <Briefcase size={14} />}
-                {cat === 'Tech & IT' && <Cpu size={14} />}
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {filteredCourses.map((course) => {
-              const getIcon = (category: string) => {
-                switch (category) {
-                  case 'Business & Trade': return <Briefcase size={20} />;
-                  case 'Tech & IT': return <Cpu size={20} />;
-                  case 'Tourism & Hospitality': return <Plane size={20} />;
-                  case 'Healthcare & Medical': return <Stethoscope size={20} />;
-                  case 'Legal & Finance': return <Scale size={20} />;
-                  case 'Engineering': return <Cpu size={20} />;
-                  case 'Academic & Exam Prep': return <GraduationCap size={20} />;
-                  case 'Creative & Media': return <Shirt size={20} />;
-                  default: return <Briefcase size={20} />;
-                }
-              };
-
-              return (
-                <div key={course.id} className="bg-white rounded-3xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-2xl transition-all group flex flex-col">
-                  <div className={`relative h-44 ${course.color} p-8 flex flex-col justify-between overflow-hidden`}>
-                    {/* Decorative Background Element */}
-                    <div className="absolute -right-4 -bottom-4 opacity-10 rotate-12 scale-150">
-                      {getIcon(course.category)}
-                    </div>
-                    
-                    <div className="flex justify-end relative z-10">
-                      <div className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center text-white">
-                        {getIcon(course.category)}
-                      </div>
-                    </div>
-                    <div className="relative z-10">
-                      <h3 className="text-xl font-bold text-white leading-tight mb-1">{course.title}</h3>
-                      <p className="text-white/80 text-xs font-medium">{course.description}</p>
-                    </div>
-                  </div>
-                  <div className="p-6 space-y-6 flex-grow flex flex-col justify-between">
-                    <div className="flex flex-wrap gap-2">
-                      {course.tags.map(tag => (
-                        <span key={tag} className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg">{tag}</span>
-                      ))}
-                    </div>
-                    <div className="flex items-center justify-between pt-4 border-t border-slate-50">
-                      <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                        {course.tutorsAvailable} tutors available
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">from</div>
-                        <div className="text-sm font-black text-primary">${course.startingPrice}/hr</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          </button>
         </div>
       </section>
 
@@ -773,7 +703,7 @@ function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (
   );
 }
 
-function BrowseView({ onBook }: { onBook: () => void }) {
+function BrowseView({ onBook }: { onBook: (t?: Tutor) => void }) {
   const [filters, setFilters] = useState({
     language: 'All',
     price: 120,
@@ -1139,15 +1069,15 @@ function AuthView({ navigate }: { navigate: (v: View) => void }) {
             <p className="text-slate-500">
               {mode === 'signin' ? "Don't have an account?" : "Already have an account?"}{' '}
               <button 
-                onClick={() => {
-                  setMode(mode === 'signin' ? 'signup' : 'signin');
-                  setError(null);
-                  setSuccessMessage(null);
-                }}
-                className="text-primary font-bold hover:underline"
-              >
-                {mode === 'signin' ? 'Sign up' : 'Log in'}
-              </button>
+              onClick={() => {
+                setMode(mode === 'signin' ? 'signup' : 'signin');
+                setError(null);
+                setSuccessMessage(null);
+              }}
+              className="text-primary font-bold hover:underline"
+            >
+              {mode === 'signin' ? 'Sign up' : 'Log in'}
+            </button>
             </p>
           </div>
 
@@ -1233,7 +1163,7 @@ function AuthView({ navigate }: { navigate: (v: View) => void }) {
 
 function TutorCard({ tutor, onBook }: { tutor: Tutor, onBook: () => void }) {
   return (
-    <div className="min-w-[340px] bg-white rounded-3xl border border-slate-100 p-8 space-y-6 hover:shadow-2xl hover:shadow-blue-100/50 transition-all group relative overflow-hidden">
+    <div role="button" tabIndex={0} className="min-w-[340px] bg-white rounded-3xl border border-slate-100 p-8 space-y-6 hover:shadow-2xl hover:shadow-blue-100/50 transition-all group relative overflow-hidden" onClick={onBook}>
       <div className="absolute top-0 right-0 w-24 h-24 bg-slate-50 rounded-bl-[60px] -mr-12 -mt-12 group-hover:bg-blue-50 transition-colors"></div>
       
       <div className="flex items-start justify-between relative z-10">
@@ -1298,7 +1228,7 @@ function TutorCard({ tutor, onBook }: { tutor: Tutor, onBook: () => void }) {
           <span className="text-2xl font-black text-slate-900">${tutor.price}</span>
           <span className="text-xs text-slate-400 font-bold">/hr</span>
         </div>
-        <button onClick={onBook} className="bg-slate-900 text-white px-6 py-3 rounded-2xl text-sm font-black hover:bg-primary transition-all shadow-lg shadow-slate-100 active:scale-95">
+        <button onClick={(e) => { e.stopPropagation(); onBook(); }} className="bg-slate-900 text-white px-6 py-3 rounded-2xl text-sm font-black hover:bg-primary transition-all shadow-lg shadow-slate-100 active:scale-95">
           Book Trial
         </button>
       </div>
@@ -1306,7 +1236,7 @@ function TutorCard({ tutor, onBook }: { tutor: Tutor, onBook: () => void }) {
   );
 }
 
-function TutorResultCard({ tutor, onBook }: { tutor: Tutor, onBook: () => void }) {
+function TutorResultCard({ tutor, onBook }: { tutor: Tutor, onBook: (t?: Tutor) => void }) {
   return (
     <div className="bg-white rounded-[32px] border border-slate-100 p-6 flex flex-col lg:flex-row gap-8 hover:shadow-2xl hover:shadow-blue-100/50 transition-all group relative overflow-hidden">
       {/* Compact Avatar Section */}
@@ -1386,7 +1316,7 @@ function TutorResultCard({ tutor, onBook }: { tutor: Tutor, onBook: () => void }
         </div>
 
         <div className="flex items-center gap-3 pt-2">
-          <button onClick={onBook} className="flex-grow sm:flex-grow-0 bg-primary text-white px-8 py-3 rounded-xl font-black text-xs hover:bg-blue-700 transition-all shadow-lg shadow-blue-100 active:scale-95">
+          <button onClick={() => onBook(tutor)} className="flex-grow sm:flex-grow-0 bg-primary text-white px-8 py-3 rounded-xl font-black text-xs hover:bg-blue-700 transition-all shadow-lg shadow-blue-100 active:scale-95">
             Book Trial Lesson
           </button>
           <button className="px-6 py-3 rounded-xl border border-slate-100 font-bold text-slate-600 hover:bg-slate-50 transition-all text-xs">
@@ -1401,6 +1331,555 @@ function TutorResultCard({ tutor, onBook }: { tutor: Tutor, onBook: () => void }
   );
 }
 
+function VocabularyView({ session, navigate }: { session: any, navigate: (v: View) => void }) {
+  const user = session?.user;
+  const [words, setWords] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isAdding, setIsAdding] = useState(false);
+  const [newWord, setNewWord] = useState({ word: '', language: 'English', meaning: '' });
+  const [selectedWordIds, setSelectedWordIds] = useState<string[]>([]);
+  const [difficulty, setDifficulty] = useState('Intermediate');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [readingText, setReadingText] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [savedReadings, setSavedReadings] = useState<any[]>([]);
+  const [isLibraryLoading, setIsLibraryLoading] = useState(false);
+  const readerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (user) {
+      fetchWords();
+      fetchSavedReadings();
+    }
+  }, [user]);
+
+  const openReader = (reading: any) => {
+    setReadingText(JSON.stringify(reading));
+    setTimeout(() => {
+      readerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  };
+
+  const fetchSavedReadings = async () => {
+    setIsLibraryLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('saved_readings')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      if (data) setSavedReadings(data);
+    } catch (err) {
+      console.error("Error fetching library:", err);
+    } finally {
+      setIsLibraryLoading(false);
+    }
+  };
+
+  const saveReading = async (reading: any) => {
+    if (!user) return;
+    const lang = words.find(w => selectedWordIds.includes(w.id))?.language || 'English';
+    try {
+      const { error } = await supabase.from('saved_readings').insert([{
+        user_id: user.id,
+        title: reading.title,
+        story: reading.story,
+        translations: reading.translations,
+        difficulty: difficulty,
+        language: lang
+      }]);
+      if (error) throw error;
+      alert("Reading saved successfully!");
+      fetchSavedReadings();
+    } catch (err: any) {
+      alert("Failed to save: " + err.message);
+    }
+  };
+
+  const fetchWords = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('user_vocabulary')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (error) {
+        throw error;
+      }
+      if (data) setWords(data);
+    } catch (err: any) {
+      console.error("Error fetching words:", err);
+      if (err.message.includes('relation "user_vocabulary" does not exist')) {
+        alert("Please make sure you have created the 'user_vocabulary' table in your Supabase database using the SQL I provided earlier.");
+      } else {
+        alert("Error loading vocabulary: " + err.message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addWord = async () => {
+    if (!newWord.word) {
+      alert("Please enter a word.");
+      return;
+    }
+    setSaveStatus('saving');
+    try {
+      const { data, error } = await supabase
+        .from('user_vocabulary')
+        .insert([{ ...newWord, user_id: user.id }])
+        .select();
+      
+      if (error) throw error;
+      
+      if (data && data[0]) {
+        setWords(prev => [data[0], ...prev]);
+        setNewWord(prev => ({ ...prev, word: '', meaning: '' })); // Reset word/meaning but keep language
+        setSaveStatus('success');
+        setTimeout(() => setSaveStatus(null), 3000);
+      }
+    } catch (err: any) {
+      console.error("Error adding word:", err);
+      alert("Failed to save word: " + err.message);
+      setSaveStatus(null);
+    }
+  };
+
+  const deleteWord = async (id: string) => {
+    const { error } = await supabase.from('user_vocabulary').delete().eq('id', id);
+    if (error) alert(error.message);
+    else fetchWords();
+  };
+
+  const toggleSelect = (id: string) => {
+    if (selectedWordIds.includes(id)) {
+      setSelectedWordIds(selectedWordIds.filter(i => i !== id));
+    } else {
+      setSelectedWordIds([...selectedWordIds, id]);
+    }
+  };
+
+  const selectAllVisible = () => {
+    setSelectedWordIds(words.map(w => w.id));
+  };
+
+  const clearSelection = () => {
+    setSelectedWordIds([]);
+  };
+
+  const generateReading = async () => {
+    if (selectedWordIds.length === 0) {
+      alert("Please select at least one word.");
+      return;
+    }
+
+    setIsGenerating(true);
+    setReadingText(null);
+
+    const selectedWords = words.filter(w => selectedWordIds.includes(w.id)).map(w => w.word);
+    const language = words.find(w => selectedWordIds.includes(w.id))?.language || 'English';
+
+    try {
+      const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
+      if (!apiKey) {
+        throw new Error("Gemini API key is missing. Please check your environment variables.");
+      }
+      const ai = new GoogleGenAI({ apiKey });
+      const prompt = `Generate a reading content in ${language} at ${difficulty} level. 
+      The content MUST include these vocabulary words: ${selectedWords.join(', ')}.
+      Format the output as a JSON object with:
+      - title: A catchy title
+      - story: The main reading text (around 150-200 words)
+      - translations: A small list of the target words with their meanings in English.`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              title: { type: Type.STRING },
+              story: { type: Type.STRING },
+              translations: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    word: { type: Type.STRING },
+                    meaning: { type: Type.STRING }
+                  }
+                }
+              }
+            }
+          }
+        }
+      });
+
+      setReadingText(response.text);
+    } catch (err) {
+      console.error("AI Generation failed:", err);
+      alert("Failed to generate reading text. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const parsedReading = readingText ? JSON.parse(readingText) : null;
+
+  if (!user) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4">
+        <h2 className="text-3xl font-black text-slate-900 mb-4">Auth Required</h2>
+        <p className="text-slate-500 mb-8">You need to be logged in to access your personal vocabulary.</p>
+        <button onClick={() => navigate('auth')} className="bg-primary text-white px-8 py-3 rounded-2xl font-bold">Log In</button>
+      </div>
+    );
+  }
+
+  return (
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12"
+    >
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <h1 className="text-4xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+            <BookOpen className="text-primary" />
+            My Vocabulary
+          </h1>
+          <p className="text-slate-500 font-medium">Build your personal word bank and learn with AI.</p>
+        </div>
+        <button 
+          onClick={() => setIsAdding(!isAdding)}
+          className="bg-primary text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 shadow-lg shadow-blue-200 active:scale-95 transition-all"
+        >
+          {isAdding ? <X size={20} /> : <Plus size={20} />}
+          {isAdding ? 'Cancel' : 'Add New Word'}
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {isAdding && (
+          <motion.div 
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="bg-white p-8 rounded-[32px] border border-blue-100 shadow-xl shadow-blue-50/50"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="space-y-2">
+                <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Word / Phrase</label>
+                <input 
+                  type="text" 
+                  value={newWord.word}
+                  onChange={e => setNewWord({...newWord, word: e.target.value})}
+                  className="w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl focus:ring-2 focus:ring-primary outline-none font-bold"
+                  placeholder="e.g. Serendipity"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Language</label>
+                <select 
+                  value={newWord.language}
+                  onChange={e => setNewWord({...newWord, language: e.target.value})}
+                  className="w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl focus:ring-2 focus:ring-primary outline-none font-bold appearance-none"
+                >
+                  {LANGUAGES.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Meaning (Optional)</label>
+                <input 
+                  type="text" 
+                  value={newWord.meaning}
+                  onChange={e => setNewWord({...newWord, meaning: e.target.value})}
+                  className="w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl focus:ring-2 focus:ring-primary outline-none font-bold"
+                  placeholder="e.g. A lucky accident"
+                />
+              </div>
+            </div>
+            <div className="mt-8 flex items-center justify-end gap-4">
+              {saveStatus === 'success' && (
+                <motion.span 
+                  initial={{ opacity: 0, x: 10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="text-emerald-600 font-bold text-sm flex items-center gap-2"
+                >
+                  <CheckCircle2 size={16} /> Word Added!
+                </motion.span>
+              )}
+              <button 
+                onClick={addWord}
+                disabled={saveStatus === 'saving'}
+                className="bg-slate-900 text-white px-10 py-4 rounded-2xl font-black hover:bg-primary transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {saveStatus === 'saving' ? 'Saving...' : 'Save Word'}
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+        {/* Word List */}
+        <div className="lg:col-span-2 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <h2 className="text-2xl font-black text-slate-900">Saved Words ({words.length})</h2>
+            <div className="flex items-center gap-4">
+              {words.length > 0 && (
+                <>
+                  <button 
+                    onClick={selectAllVisible}
+                    className="text-xs font-black text-primary uppercase tracking-widest hover:underline"
+                  >
+                    Select All the Words
+                  </button>
+                  <button 
+                    onClick={clearSelection}
+                    className="text-xs font-black text-slate-400 uppercase tracking-widest hover:underline"
+                  >
+                    Clear the Selected Words
+                  </button>
+                </>
+              )}
+              {selectedWordIds.length > 0 && (
+                <span className="text-[10px] font-black bg-blue-50 text-primary px-3 py-1 rounded-full uppercase tracking-widest">
+                  {selectedWordIds.length} Selected
+                </span>
+              )}
+            </div>
+          </div>
+          
+          {loading ? (
+            <div className="py-20 flex justify-center">
+              <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+            </div>
+          ) : words.length === 0 ? (
+            <div className="bg-white p-20 rounded-[40px] border-2 border-dashed border-slate-100 text-center space-y-4">
+              <div className="w-16 h-16 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto text-slate-300">
+                <BookOpen size={32} />
+              </div>
+              <p className="text-slate-400 font-bold">Your word box is empty.</p>
+              <button onClick={() => setIsAdding(true)} className="text-primary font-black uppercase text-xs tracking-widest hover:underline">Start building your list</button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {words.map(word => (
+                <div 
+                  key={word.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => toggleSelect(word.id)}
+                  className={`p-6 rounded-3xl border transition-all group relative overflow-hidden ${selectedWordIds.includes(word.id) ? 'bg-blue-50 border-primary shadow-lg shadow-blue-100' : 'bg-white border-slate-100 hover:border-slate-300'}`}
+                >
+                  <div className="flex justify-between items-start mb-2 relative z-10">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{word.language}</span>
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); deleteWord(word.id); }}
+                      className="text-slate-300 hover:text-rose-500 transition-colors p-1"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                  <h4 className="text-xl font-black text-slate-900 group-hover:text-primary transition-colors relative z-10">{word.word}</h4>
+                  {word.meaning && <p className="text-sm text-slate-500 font-medium mt-1 italic relative z-10">"{word.meaning}"</p>}
+                  
+                  {selectedWordIds.includes(word.id) && (
+                    <div className="absolute top-2 right-2 scale-150 opacity-10 pointer-events-none">
+                      <CheckCircle2 className="text-primary" />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* AI Generator Panel */}
+        <div className="space-y-8">
+          <div className="bg-slate-900 rounded-[40px] p-8 text-white space-y-8 sticky top-24">
+            <div className="space-y-2 text-center">
+              <div className="w-16 h-16 bg-white/10 rounded-3xl flex items-center justify-center mx-auto mb-4">
+                <Sparkles className="text-primary" />
+              </div>
+              <h3 className="text-2xl font-black">AI Reading Lab</h3>
+              <p className="text-slate-400 text-sm">Select words from your list to generate an immersive reading experience.</p>
+            </div>
+
+            <div className="space-y-6">
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest px-1">Difficulty Level</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {['Beginner', 'Intermediate', 'Advanced'].map(lv => (
+                    <button 
+                      key={lv}
+                      onClick={() => setDifficulty(lv)}
+                      className={`py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all ${difficulty === lv ? 'bg-primary border-primary text-white' : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'}`}
+                    >
+                      {lv}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button 
+                onClick={generateReading}
+                disabled={isGenerating || selectedWordIds.length === 0}
+                className="w-full bg-primary text-white py-4 rounded-2xl font-black flex items-center justify-center gap-3 shadow-xl shadow-blue-900/50 hover:bg-blue-600 active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
+              >
+                {isGenerating ? (
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <>
+                    <Sparkles size={20} />
+                    Generate Content
+                  </>
+                )}
+              </button>
+              
+              <div className="text-center">
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                  {selectedWordIds.length} words selected
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* AI Output Modal/Section */}
+      <AnimatePresence>
+        {parsedReading && (
+          <motion.div 
+            ref={readerRef}
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white rounded-[48px] border border-blue-100 shadow-2xl p-8 md:p-16 space-y-12"
+          >
+            <div className="flex justify-between items-start">
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-2 bg-blue-50 text-primary px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest">
+                  <Sparkles size={12} />
+                  {parsedReading.id ? 'Saved Reading' : 'AI Generated Masterpiece'}
+                </div>
+                <h2 className="text-4xl font-black text-slate-900 tracking-tight">{parsedReading.title}</h2>
+              </div>
+              <button 
+                onClick={() => setReadingText(null)}
+                className="p-3 bg-slate-50 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
+              >
+                <X size={24} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-16">
+              <div className="lg:col-span-2 space-y-8">
+                <div className="text-xl text-slate-700 leading-[1.8] font-medium whitespace-pre-wrap">
+                  {(() => {
+                    // Extract words to highlight from the translations list (works for both live and saved)
+                    const highlightWords = parsedReading.translations.map((t: any) => t.word);
+                    if (highlightWords.length === 0) return parsedReading.story;
+                    
+                    const regex = new RegExp(`(${highlightWords.join('|')})`, 'gi');
+                    return parsedReading.story.split(regex).map((part: string, i: number) => {
+                      const isMatch = highlightWords.some((hw: string) => hw.toLowerCase() === part.toLowerCase());
+                      return isMatch ? (
+                        <span key={i} className="text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded-md font-bold shadow-sm">{part}</span>
+                      ) : part;
+                    });
+                  })()}
+                </div>
+              </div>
+              
+              <div className="space-y-8">
+                <div className="bg-slate-50 rounded-[32px] p-8 space-y-6">
+                  <h4 className="text-lg font-black text-slate-900 border-b border-slate-200 pb-4">Key Vocabulary</h4>
+                  <div className="space-y-6">
+                    {parsedReading.translations.map((t: any, i: number) => (
+                      <div key={i} className="space-y-1">
+                        <div className="text-lg font-black text-primary">{t.word}</div>
+                        <div className="text-sm text-slate-500 font-medium">{t.meaning}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                
+                {!parsedReading.id && (
+                  <button 
+                    onClick={() => saveReading(parsedReading)}
+                    className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black hover:bg-primary transition-all flex items-center justify-center gap-2"
+                  >
+                    <BookMarked size={16} /> Save Reading to Library
+                  </button>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Saved Readings Library Section */}
+      <section className="space-y-8 pt-12 border-t border-slate-100">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-black text-slate-900 tracking-tight">Saved Reading Library</h2>
+            <p className="text-slate-500 font-medium">Access your previously generated learning content.</p>
+          </div>
+          <div className="bg-slate-100 px-4 py-2 rounded-full text-xs font-black text-slate-500 uppercase tracking-widest">
+            {savedReadings.length} Stories Archived
+          </div>
+        </div>
+
+        {isLibraryLoading ? (
+          <div className="py-20 flex justify-center">
+            <div className="w-8 h-8 border-4 border-slate-100 border-t-primary rounded-full animate-spin"></div>
+          </div>
+        ) : savedReadings.length === 0 ? (
+          <div className="bg-slate-50 p-20 rounded-[40px] border-2 border-dashed border-slate-200 text-center space-y-4">
+            <div className="w-16 h-16 bg-white rounded-3xl flex items-center justify-center mx-auto text-slate-300">
+              <BookMarked size={32} />
+            </div>
+            <p className="text-slate-400 font-bold">Your library is currently empty.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {savedReadings.map((reading) => (
+              <div 
+                key={reading.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => openReader(reading)}
+                className="bg-white p-8 rounded-[32px] border border-slate-100 hover:border-primary hover:shadow-xl hover:shadow-blue-50 transition-all group flex flex-col justify-between h-full"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{reading.language}</span>
+                    <span className="bg-blue-50 text-primary text-[10px] font-black px-2 py-1 rounded uppercase">{reading.difficulty}</span>
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 group-hover:text-primary transition-colors leading-tight">{reading.title}</h3>
+                  <p className="text-sm text-slate-500 line-clamp-3 leading-relaxed">{reading.story}</p>
+                </div>
+                <div className="pt-6 mt-6 border-t border-slate-50 flex items-center justify-between text-xs font-black text-slate-400 uppercase tracking-widest">
+                  <span>{new Date(reading.created_at).toLocaleDateString()}</span>
+                  <div className="flex items-center gap-1 group-hover:text-primary transition-colors">
+                    Read Now <ArrowRight size={14} />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </motion.div>
+  );
+}
+
 function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: View) => void }) {
   const [step, setStep] = useState<'landing' | 'selection' | 'interface' | 'results'>('landing');
   const [selectedTest, setSelectedTest] = useState<any>(null);
@@ -1409,17 +1888,28 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
   const [answers, setAnswers] = useState<Record<number, any>>({});
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [dynamicQuestions, setDynamicQuestions] = useState<any[]>([]);
   const timerRef = useRef<any>(null);
 
   const tests = [
     { id: 'en-gen', name: 'English General', category: 'Direct Language', language: 'English', icon: <Globe className="text-blue-500" />, desc: 'Grammar, Vocab & Reading' },
     { id: 'es-gen', name: 'Spanish General', category: 'Direct Language', language: 'Spanish', icon: <Globe className="text-amber-500" />, desc: 'Grammar, Vocab & Reading' },
+    { id: 'fr-gen', name: 'French General', category: 'Direct Language', language: 'French', icon: <Globe className="text-blue-400" />, desc: 'Grammar, Vocab & Reading' },
     { id: 'de-gen', name: 'German General', category: 'Direct Language', language: 'German', icon: <Globe className="text-slate-500" />, desc: 'Grammar, Vocab & Reading' },
     { id: 'it-gen', name: 'Italian General', category: 'Direct Language', language: 'Italian', icon: <Globe className="text-emerald-500" />, desc: 'Grammar, Vocab & Reading' },
+    { id: 'pt-gen', name: 'Portuguese General', category: 'Direct Language', language: 'Portuguese', icon: <Globe className="text-green-500" />, desc: 'Grammar, Vocab & Reading' },
+    { id: 'ru-gen', name: 'Russian General', category: 'Direct Language', language: 'Russian', icon: <Globe className="text-red-500" />, desc: 'Grammar, Vocab & Reading' },
+    { id: 'ja-gen', name: 'Japanese General', category: 'Direct Language', language: 'Japanese', icon: <Globe className="text-pink-500" />, desc: 'Grammar, Vocab & Reading' },
+    
     { id: 'biz-en', name: 'Business English', category: 'Job-Specific', language: 'English', icon: <Briefcase className="text-indigo-500" />, desc: 'Professional Terminology' },
     { id: 'med-en', name: 'Medical English', category: 'Job-Specific', language: 'English', icon: <Stethoscope className="text-rose-500" />, desc: 'Healthcare Terminology' },
     { id: 'it-en', name: 'IT English', category: 'Job-Specific', language: 'English', icon: <Cpu className="text-cyan-500" />, desc: 'Tech & Development' },
     { id: 'eng-en', name: 'Engineering English', category: 'Job-Specific', language: 'English', icon: <Settings className="text-slate-500" />, desc: 'Technical Engineering' },
+    { id: 'law-en', name: 'Legal English', category: 'Job-Specific', language: 'English', icon: <Scale className="text-amber-700" />, desc: 'Law & Contracts' },
+    { id: 'fin-en', name: 'Financial English', category: 'Job-Specific', language: 'English', icon: <Coins className="text-yellow-600" />, desc: 'Finance & Banking' },
+    { id: 'tour-es', name: 'Tourism Spanish', category: 'Job-Specific', language: 'Spanish', icon: <Plane className="text-orange-500" />, desc: 'Travel & Hospitality' },
+    { id: 'tech-de', name: 'Technical German', category: 'Job-Specific', language: 'German', icon: <Cpu className="text-blue-900" />, desc: 'Industrial & Tech' },
   ];
 
   const difficulties = [
@@ -1428,92 +1918,106 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
     { level: 'Advanced', questions: 15, time: 10, color: 'text-amber-600', bg: 'bg-amber-50' },
   ];
 
-  const TEST_DATA: Record<string, any[]> = {
-    'en-gen': [
-      { type: 'multiple-choice', question: "Which of these is a synonym for 'happy'?", options: ["Sad", "Joyful", "Angry", "Tired"], correct: 1 },
-      { type: 'fill-in-the-blank', question: "Complete the sentence: 'I ____ (to be) a student.'", correctAnswer: "am", hint: "First person singular" },
-      { type: 'multiple-choice', question: "Choose the correct spelling.", options: ["Recieve", "Receive", "Recive", "Receve"], correct: 1 },
-      { type: 'multiple-choice', question: "What is the past tense of 'go'?", options: ["Gone", "Went", "Goes", "Going"], correct: 1 },
-      { type: 'fill-in-the-blank', question: "The opposite of 'hot' is ____.", correctAnswer: "cold", hint: "Starts with 'c'" }
-    ],
-    'es-gen': [
-      { type: 'multiple-choice', question: "How do you say 'Good morning' in Spanish?", options: ["Buenas noches", "Buenos días", "Hola", "Adiós"], correct: 1 },
-      { type: 'fill-in-the-blank', question: "Yo ____ (hablar) español.", correctAnswer: "hablo", hint: "First person singular" },
-      { type: 'multiple-choice', question: "What does 'La mesa' mean?", options: ["The chair", "The table", "The door", "The window"], correct: 1 },
-      { type: 'multiple-choice', question: "How do you say 'Thank you'?", options: ["Por favor", "De nada", "Gracias", "Lo siento"], correct: 2 },
-      { type: 'fill-in-the-blank', question: "The color 'Red' in Spanish is ____.", correctAnswer: "rojo", hint: "Starts with 'r'" }
-    ],
-    'de-gen': [
-      { type: 'multiple-choice', question: "How do you say 'Thank you' in German?", options: ["Bitte", "Danke", "Hallo", "Tschüss"], correct: 1 },
-      { type: 'fill-in-the-blank', question: "Ich ____ (kommen) aus Deutschland.", correctAnswer: "komme", hint: "First person singular" },
-      { type: 'multiple-choice', question: "What is 'Der Hund'?", options: ["The cat", "The dog", "The bird", "The horse"], correct: 1 },
-      { type: 'multiple-choice', question: "How do you say 'Yes'?", options: ["Nein", "Vielleicht", "Ja", "Und"], correct: 2 },
-      { type: 'fill-in-the-blank', question: "The German word for 'Water' is ____.", correctAnswer: "wasser", hint: "Starts with 'w'" }
-    ],
-    'it-gen': [
-      { type: 'multiple-choice', question: "How do you say 'Please' in Italian?", options: ["Grazie", "Per favore", "Prego", "Scusa"], correct: 1 },
-      { type: 'fill-in-the-blank', question: "Io ____ (mangiare) la pizza.", correctAnswer: "mangio", hint: "First person singular" },
-      { type: 'multiple-choice', question: "What does 'Il libro' mean?", options: ["The pen", "The book", "The paper", "The desk"], correct: 1 },
-      { type: 'multiple-choice', question: "How do you say 'Hello'?", options: ["Ciao", "Arrivederci", "Grazie", "Prego"], correct: 0 },
-      { type: 'fill-in-the-blank', question: "The Italian word for 'Wine' is ____.", correctAnswer: "vino", hint: "Starts with 'v'" }
-    ],
-    'biz-en': [
-      { type: 'multiple-choice', question: "What does 'ROI' stand for?", options: ["Return on Investment", "Rate of Interest", "Risk of Income", "Return on Inventory"], correct: 0 },
-      { type: 'fill-in-the-blank', question: "We need to ____ the contract by Friday.", correctAnswer: "sign", hint: "To write your name formally" },
-      { type: 'multiple-choice', question: "Which term refers to the total amount of money a company receives?", options: ["Profit", "Revenue", "Loss", "Debt"], correct: 1 },
-      { type: 'multiple-choice', question: "What is a 'deadline'?", options: ["A finish line", "A time limit", "A meeting", "A phone line"], correct: 1 },
-      { type: 'fill-in-the-blank', question: "A person who starts a business is an ____.", correctAnswer: "entrepreneur", hint: "Starts with 'e'" }
-    ],
-    'med-en': [
-      { type: 'multiple-choice', question: "What is another word for 'fracture'?", options: ["Bruise", "Break", "Cut", "Burn"], correct: 1 },
-      { type: 'fill-in-the-blank', question: "The patient is suffering from ____ (high blood pressure).", correctAnswer: "hypertension", hint: "Medical term" },
-      { type: 'multiple-choice', question: "Where would you find a 'pediatrician'?", options: ["In a garage", "In a hospital", "In a school", "In a court"], correct: 1 },
-      { type: 'multiple-choice', question: "What does 'OTC' stand for in medication?", options: ["Over the Counter", "On the Clock", "Only to Clinic", "Open to Care"], correct: 0 },
-      { type: 'fill-in-the-blank', question: "A ____ is used to listen to the heart.", correctAnswer: "stethoscope", hint: "Starts with 's'" }
-    ],
-    'it-en': [
-      { type: 'multiple-choice', question: "What does 'API' stand for?", options: ["Application Programming Interface", "Apple Pie Integration", "Advanced Program Info", "Automated Process Index"], correct: 0 },
-      { type: 'fill-in-the-blank', question: "The server is ____ (not working).", correctAnswer: "down", hint: "Opposite of 'up'" },
-      { type: 'multiple-choice', question: "Which of these is a frontend framework?", options: ["Node.js", "React", "MongoDB", "Docker"], correct: 1 },
-      { type: 'multiple-choice', question: "What is 'debugging'?", options: ["Adding bugs", "Finding and fixing errors", "Cleaning a computer", "Writing code"], correct: 1 },
-      { type: 'fill-in-the-blank', question: "A ____ is a collection of data.", correctAnswer: "database", hint: "Starts with 'd'" }
-    ],
-    'eng-en': [
-      { type: 'multiple-choice', question: "What is the unit of electrical resistance?", options: ["Volt", "Ampere", "Ohm", "Watt"], correct: 2 },
-      { type: 'fill-in-the-blank', question: "The bridge was built with reinforced ____.", correctAnswer: "concrete", hint: "Common building material" },
-      { type: 'multiple-choice', question: "What does 'CAD' stand for?", options: ["Computer Aided Design", "Central Auto Device", "Circuit Analog Diagram", "Civil Area Division"], correct: 0 },
-      { type: 'multiple-choice', question: "Which property describes a material's ability to be stretched?", options: ["Hardness", "Ductility", "Brittleness", "Density"], correct: 1 },
-      { type: 'fill-in-the-blank', question: "The force that opposes motion is ____.", correctAnswer: "friction", hint: "Starts with 'f'" }
-    ]
-  };
-
-  const currentQuestions = selectedTest ? (TEST_DATA[selectedTest.id] || []) : [];
-
-  const startTest = (test: any, difficulty: any) => {
+  const startTest = async (test: any, difficulty: any) => {
+    setIsGenerating(true);
     setSelectedTest(test);
     setSelectedDifficulty(difficulty);
-    setStep('interface');
-    setCurrentQuestionIndex(0);
     setAnswers({});
-    setTimeLeft(difficulty.time * 60);
-    
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current);
-          submitTest();
-          return 0;
+    setCurrentQuestionIndex(0);
+
+    try {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        throw new Error("Gemini API key is missing.");
+      }
+      const ai = new GoogleGenAI({ apiKey });
+      const prompt = `Generate a language proficiency test in ${test.language} for the category '${test.name}' and level '${difficulty.level}'. 
+      The test must have exactly ${difficulty.questions} questions.
+      Include a mix of 'multiple-choice' and 'fill-in-the-blank' questions.`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              questions: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    type: { type: Type.STRING, description: "multiple-choice or fill-in-the-blank" },
+                    question: { type: Type.STRING },
+                    options: { 
+                      type: Type.ARRAY, 
+                      items: { type: Type.STRING },
+                      description: "For multiple-choice: 4 options"
+                    },
+                    correct: { 
+                      type: Type.INTEGER, 
+                      description: "For multiple-choice: index 0-3"
+                    },
+                    correctAnswer: { 
+                      type: Type.STRING,
+                      description: "For fill-in-the-blank"
+                    },
+                    hint: { type: Type.STRING }
+                  },
+                  required: ["type", "question"]
+                }
+              }
+            },
+            required: ["questions"]
+          }
         }
-        return prev - 1;
       });
-    }, 1000);
+
+      const data = JSON.parse(response.text || '{}');
+      
+      setDynamicQuestions(data.questions);
+      setStep('interface');
+      setTimeLeft(difficulty.time * 60);
+      
+      timerRef.current = setInterval(() => {
+        setTimeLeft((prev) => {
+          if (prev <= 1) {
+            clearInterval(timerRef.current);
+            submitTestAutomatically(data.questions);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+
+    } catch (err: any) {
+      console.error("Test generation error:", err);
+      alert("Failed to generate test: " + err.message);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const submitTestAutomatically = (questions: any[]) => {
+    let correctCount = 0;
+    questions.forEach((q: any, i) => {
+      if (q.type === 'multiple-choice') {
+        if (answers[i] === q.correct) correctCount++;
+      } else if (q.type === 'fill-in-the-blank') {
+        if (answers[i]?.toLowerCase().trim() === q.correctAnswer.toLowerCase().trim()) correctCount++;
+      }
+    });
+    const finalScore = Math.round((correctCount / questions.length) * 100);
+    setScore(finalScore);
+    setStep('results');
   };
 
   const submitTest = async () => {
     clearInterval(timerRef.current);
     
     let correctCount = 0;
-    currentQuestions.forEach((q: any, i) => {
+    dynamicQuestions.forEach((q: any, i) => {
       if (q.type === 'multiple-choice') {
         if (answers[i] === q.correct) correctCount++;
       } else if (q.type === 'fill-in-the-blank') {
@@ -1521,7 +2025,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
       }
     });
     
-    const finalScore = Math.round((correctCount / currentQuestions.length) * 100);
+    const finalScore = Math.round((correctCount / dynamicQuestions.length) * 100);
     setScore(finalScore);
     setStep('results');
 
@@ -1533,7 +2037,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
         language: selectedTest.language,
         difficulty: selectedDifficulty.level,
         score: finalScore,
-        total_questions: currentQuestions.length
+        total_questions: dynamicQuestions.length
       }]);
     }
   };
@@ -1569,14 +2073,14 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {tests.filter(t => t.category === 'Direct Language').map((test) => (
-                  <div key={test.id} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group">
+                  <div key={test.id} role="button" tabIndex={0} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group" onClick={() => { setSelectedTest(test); setStep('selection'); }}>
                     <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                       {test.icon}
                     </div>
                     <h3 className="text-xl font-bold text-slate-900 mb-2">{test.name}</h3>
                     <p className="text-sm text-slate-500 mb-6">{test.desc}</p>
                     <button 
-                      onClick={() => { setSelectedTest(test); setStep('selection'); }}
+                      onClick={(e) => { e.stopPropagation(); setSelectedTest(test); setStep('selection'); }}
                       className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-primary transition-colors"
                     >
                       Start Test
@@ -1593,14 +2097,14 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {tests.filter(t => t.category === 'Job-Specific').map((test) => (
-                  <div key={test.id} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group">
+                  <div key={test.id} role="button" tabIndex={0} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group" onClick={() => { setSelectedTest(test); setStep('selection'); }}>
                     <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                       {test.icon}
                     </div>
                     <h3 className="text-xl font-bold text-slate-900 mb-2">{test.name}</h3>
                     <p className="text-sm text-slate-500 mb-6">{test.desc}</p>
                     <button 
-                      onClick={() => { setSelectedTest(test); setStep('selection'); }}
+                      onClick={(e) => { e.stopPropagation(); setSelectedTest(test); setStep('selection'); }}
                       className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-primary transition-colors"
                     >
                       Start Test
@@ -1634,23 +2138,28 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                 <p className="text-slate-500">Select your proficiency level to begin the timed test.</p>
               </div>
 
-              <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 gap-4">
                 {difficulties.map((diff) => (
                   <button 
                     key={diff.level}
+                    disabled={isGenerating}
                     onClick={() => startTest(selectedTest, diff)}
-                    className="flex items-center justify-between p-6 rounded-2xl border border-slate-100 hover:border-primary hover:bg-slate-50 transition-all group"
+                    className="flex items-center justify-between p-6 rounded-2xl border border-slate-100 hover:border-primary hover:bg-slate-50 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <div className="flex items-center gap-4">
-                      <div className={`w-10 h-10 ${diff.bg} ${diff.color} rounded-xl flex items-center justify-center font-black text-xs`}>
-                        {diff.level[0]}
-                      </div>
+                      {isGenerating ? (
+                        <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-xl animate-spin" />
+                      ) : (
+                        <div className={`w-10 h-10 ${diff.bg} ${diff.color} rounded-xl flex items-center justify-center font-black text-xs`}>
+                          {diff.level[0]}
+                        </div>
+                      )}
                       <div className="text-left">
-                        <div className="font-bold text-slate-900">{diff.level}</div>
+                        <div className="font-bold text-slate-900">{isGenerating ? 'Generating Test...' : diff.level}</div>
                         <div className="text-xs text-slate-400 font-medium">{diff.questions} Questions • {diff.time} Minutes</div>
                       </div>
                     </div>
-                    <ChevronRight className="text-slate-300 group-hover:text-primary transition-colors" />
+                    {isGenerating ? null : <ChevronRight className="text-slate-300 group-hover:text-primary transition-colors" />}
                   </button>
                 ))}
               </div>
@@ -1669,7 +2178,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
             <div className="flex items-center justify-between bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
               <div className="flex items-center gap-4">
                 <div className="text-sm font-black text-primary bg-blue-50 px-3 py-1 rounded-lg">
-                  Question {currentQuestionIndex + 1}/{currentQuestions.length}
+                  Question {currentQuestionIndex + 1}/{dynamicQuestions.length}
                 </div>
                 <div className="text-sm font-bold text-slate-400">
                   {selectedTest.name} • {selectedDifficulty.level}
@@ -1686,19 +2195,19 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
               <motion.div 
                 className="h-full bg-primary"
                 initial={{ width: 0 }}
-                animate={{ width: `${((currentQuestionIndex + 1) / currentQuestions.length) * 100}%` }}
+                animate={{ width: `${((currentQuestionIndex + 1) / dynamicQuestions.length) * 100}%` }}
               />
             </div>
 
             {/* Question Card */}
             <div className="bg-white p-12 rounded-[40px] border border-slate-100 shadow-sm space-y-12">
               <h3 className="text-2xl font-bold text-slate-900 leading-tight">
-                {currentQuestions[currentQuestionIndex].question}
+                {dynamicQuestions[currentQuestionIndex].question}
               </h3>
 
-              {currentQuestions[currentQuestionIndex].type === 'multiple-choice' ? (
+              {dynamicQuestions[currentQuestionIndex].type === 'multiple-choice' ? (
                 <div className="grid grid-cols-1 gap-4">
-                  {currentQuestions[currentQuestionIndex].options.map((option: any, i: number) => (
+                  {dynamicQuestions[currentQuestionIndex].options.map((option: any, i: number) => (
                     <button 
                       key={i}
                       onClick={() => setAnswers({ ...answers, [currentQuestionIndex]: i })}
@@ -1726,7 +2235,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                     onChange={(e) => setAnswers({ ...answers, [currentQuestionIndex]: e.target.value })}
                     className="w-full p-6 rounded-2xl border-2 border-slate-100 focus:border-primary focus:ring-4 focus:ring-blue-50 outline-none transition-all font-bold text-lg"
                   />
-                  <p className="text-xs text-slate-400 font-medium italic">Hint: {currentQuestions[currentQuestionIndex].hint}</p>
+                  <p className="text-xs text-slate-400 font-medium italic">Hint: {dynamicQuestions[currentQuestionIndex].hint}</p>
                 </div>
               )}
 
@@ -1734,11 +2243,11 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                 <button 
                   disabled={currentQuestionIndex === 0}
                   onClick={() => setCurrentQuestionIndex(prev => prev - 1)}
-                  className="px-8 py-3 rounded-xl font-bold text-slate-400 hover:text-slate-900 disabled:opacity-0 transition-all"
+                  className="px-8 py-3 rounded-xl font-bold text-slate-400 hover:text-slate-900 disabled:opacity-0 transition-all disabled:cursor-default"
                 >
                   Previous
                 </button>
-                {currentQuestionIndex === currentQuestions.length - 1 ? (
+                {currentQuestionIndex === dynamicQuestions.length - 1 ? (
                   <button 
                     onClick={submitTest}
                     className="px-12 py-4 bg-primary text-white rounded-2xl font-black shadow-xl shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95"
@@ -2050,7 +2559,7 @@ function DashboardView({ session, navigate }: { session: any, navigate: (v: View
                 </div>
               )}
               {upcomingLessons.map((lesson, i) => (
-                <div key={lesson.id} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4 hover:border-primary transition-colors cursor-pointer group">
+                <div key={lesson.id} role="button" tabIndex={0} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4 hover:border-primary transition-colors group">
                   <div className="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:bg-blue-50">
                     <Clock size={20} />
                   </div>
@@ -2079,7 +2588,7 @@ function DashboardView({ session, navigate }: { session: any, navigate: (v: View
                 </div>
               )}
               {testResults.map((result, i) => (
-                <div key={result.id} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between hover:border-primary transition-colors cursor-pointer group">
+                <div key={result.id} role="button" tabIndex={0} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between hover:border-primary transition-colors group">
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:bg-blue-50">
                       <FileText size={18} />

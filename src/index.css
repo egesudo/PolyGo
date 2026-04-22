@@ -20,6 +20,10 @@
   body {
     @apply bg-surface text-[#1E293B] font-sans antialiased;
   }
+
+  button, [role="button"], input[type="range"] {
+    @apply cursor-pointer;
+  }
 }
 
 .glass {

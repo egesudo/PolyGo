@@ -513,6 +513,7 @@ export const LANGUAGES = [
   { name: "Dutch", flag: "https://flagcdn.com/w160/nl.png", tutors: 112 },
   { name: "Polish", flag: "https://flagcdn.com/w160/pl.png", tutors: 94 },
   { name: "Turkish", flag: "https://flagcdn.com/w160/tr.png", tutors: 140 },
+  { name: "English", flag: "https://flagcdn.com/w160/gb.png", tutors: 1200, badge: "Global Standard" },
 ];
 
 export const TESTIMONIALS = [
