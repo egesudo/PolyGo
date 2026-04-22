@@ -43,7 +43,7 @@ import { TUTORS, COURSES, LANGUAGES, Tutor, Course } from './data';
 type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests';
 
 // --- CONFIGURATION ---
-const SITE_LOGO_URL = ""; // Paste your logo image URL here (e.g., https://example.com/logo.png)
+const SITE_LOGO_URL = "/Logo.png"; // Paste your logo image URL here (e.g., https://example.com/logo.png)
 
 export default function App() {
   const [view, setView] = useState<View>('home');
