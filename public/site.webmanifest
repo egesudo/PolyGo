@@ -1,0 +1,15 @@
+{
+  "name": "PolyGo - AI Language Learning",
+  "short_name": "PolyGo",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "theme_color": "#0A2540",
+  "background_color": "#ffffff",
+  "display": "standalone"
+}
