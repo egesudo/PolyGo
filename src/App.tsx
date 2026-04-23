@@ -130,11 +130,11 @@ function Logo({ light = false, horizontal = false }: { light?: boolean; horizont
 
   if (horizontal) {
     return (
-      <div className="flex items-center gap-3">
-        <Icon size={48} />
-        <div className="flex flex-col justify-center">
+      <div className="flex items-center gap-4">
+        <Icon size={52} />
+        <div className="flex flex-col">
           <span className={`text-2xl font-black tracking-tight ${brandNavy} leading-none`}>PolyGo</span>
-          <span className={`text-[11px] font-bold ${taglineColor} leading-tight mt-1.5`}>Academic Language Excellence</span>
+          <span className={`text-[11px] font-bold ${taglineColor} mt-1.5 uppercase tracking-wider`}>Academic Language Excellence</span>
         </div>
       </div>
     );
@@ -142,10 +142,10 @@ function Logo({ light = false, horizontal = false }: { light?: boolean; horizont
 
   return (
     <div className="flex flex-col items-center">
-      <Icon size={110} />
-      <div className="flex flex-col items-center mt-5">
-        <span className={`text-5xl font-black tracking-tighter ${brandNavy} leading-none`}>PolyGo</span>
-        <span className={`text-[15px] font-bold ${taglineColor} mt-4`}>Academic Language Excellence</span>
+      <Icon size={140} />
+      <div className="flex flex-col items-center mt-6">
+        <span className={`text-7xl font-black tracking-tighter ${brandNavy} leading-none`}>PolyGo</span>
+        <span className={`text-xl font-semibold ${taglineColor} mt-5 tracking-[0.1em]`}>Academic Language Excellence</span>
       </div>
     </div>
   );
