@@ -1,20 +1,30 @@
 <svg width="128" height="128" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Laurel Wreath -->
-  <path d="M25 80C15 70 10 55 10 40M75 80C85 70 90 55 90 40" stroke="#0D9488" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 6" />
-  <path d="M50 90C40 90 30 85 25 80M50 90C60 90 70 85 75 80" stroke="#0D9488" stroke-width="4" stroke-linecap="round" />
+  <!-- Professional Laurel Wreath -->
+  <g opacity="0.9">
+    <path d="M30 85C20 78 12 65 12 50C12 35 20 22 30 15" stroke="#0D9488" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.5 8" />
+    <path d="M70 85C80 78 88 65 88 50C88 35 80 22 70 15" stroke="#0D9488" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.5 8" />
+    <path d="M50 95C40 95 30 90 22 84" stroke="#0D9488" stroke-width="3" stroke-linecap="round" />
+    <path d="M50 95C60 95 70 90 78 84" stroke="#0D9488" stroke-width="3" stroke-linecap="round" />
+  </g>
   
-  <!-- Book -->
-  <rect x="30" y="35" width="20" height="30" rx="2" fill="#0D9488" />
-  <rect x="50" y="35" width="20" height="30" rx="2" fill="#0D9488" />
-  <rect x="32" y="37" width="16" height="26" rx="1" fill="white" />
-  <rect x="52" y="37" width="16" height="26" rx="1" fill="white" />
-  <path d="M50 35V65" stroke="#0D9488" stroke-width="2" />
+  <!-- Academic Mortarboard (Top) -->
+  <path d="M50 18L85 35L50 52L15 35L50 18Z" fill="#0D9488" />
+  <path d="M35 40V50C35 50 42 55 50 55C58 55 65 50 65 50V40" stroke="#0D9488" stroke-width="5" stroke-linecap="round" />
+  <circle cx="85" cy="35" r="2" fill="#0D9488" />
+  <path d="M85 35V45" stroke="#0D9488" stroke-width="2" stroke-linecap="round" />
+
+  <!-- Open Book (Center) -->
+  <path d="M30 40H50V75H32C30.8954 75 30 74.1046 30 73V40Z" fill="#0D9488" />
+  <path d="M50 40H70V73C70 74.1046 69.1046 75 68 75H50V40Z" fill="#0D9488" />
   
-  <!-- Characters -->
-  <text x="36" y="55" fill="#0D9488" font-family="sans-serif" font-weight="900" font-size="12">A</text>
-  <text x="56" y="55" fill="#0D9488" font-family="sans-serif" font-weight="900" font-size="10">友</text>
-  
-  <!-- Mortarboard -->
-  <path d="M50 15L80 30L50 45L20 30L50 15Z" fill="#0D9488" />
-  <path d="M35 38V45C35 45 42 50 50 50C58 50 65 45 65 45V38" stroke="#0D9488" stroke-width="4" stroke-linecap="round" />
+  <!-- Pages -->
+  <rect x="33" y="43" width="14" height="29" rx="1" fill="white" />
+  <rect x="53" y="43" width="14" height="29" rx="1" fill="white" />
+  <path d="M50 40V75" stroke="#0D9488" stroke-width="2" />
+
+  <!-- Multilingual Characters -->
+  <text x="36" y="55" fill="#0D9488" font-family="serif" font-weight="900" font-size="10">A</text>
+  <text x="56" y="55" fill="#0D9488" font-family="serif" font-weight="900" font-size="8">文</text>
+  <text x="36" y="68" fill="#0D9488" font-family="serif" font-weight="900" font-size="9">Ω</text>
+  <text x="56" y="68" fill="#0D9488" font-family="serif" font-weight="900" font-size="9">ن</text>
 </svg>
