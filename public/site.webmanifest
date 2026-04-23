@@ -3,13 +3,22 @@
   "short_name": "PolyGo",
   "icons": [
     {
+      "src": "/favicon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    },
+    {
       "src": "/favicon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ],
-  "theme_color": "#0A2540",
+  "theme_color": "#134E4A",
   "background_color": "#ffffff",
   "display": "standalone"
 }
