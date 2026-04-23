@@ -43,7 +43,7 @@ import {
   BookMarked,
 } from 'lucide-react';
 import { GoogleGenAI, Type } from "@google/genai";
-import { supabase } from './supabaseClient';
+import { supabase, signInWithGoogle } from './supabaseClient';
 import { TUTORS, COURSES, LANGUAGES, Tutor, Course } from './data';
 
 type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary' | 'pricing' | 'packages' | 'gifts';
@@ -1258,6 +1258,34 @@ function AuthView({ navigate }: { navigate: (v: View) => void }) {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    const handleAuthMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'SUPABASE_AUTH_SUCCESS') {
+        // The popup has signaled success.
+        // Supabase client should automatically pick up the session from local storage shared across same-origin windows.
+        // We'll give it a moment to sync and then navigate.
+        setTimeout(() => {
+          navigate('home');
+        }, 1000);
+      }
+    };
+
+    window.addEventListener('message', handleAuthMessage);
+    return () => window.removeEventListener('message', handleAuthMessage);
+  }, [navigate]);
+
+  const handleGoogleLogin = async () => {
+    setError(null);
+    try {
+      await signInWithGoogle();
+      // The popup handles the login flow.
+      // We listen for the postMessage signal in the useEffect above.
+    } catch (err: any) {
+      setError(err.message || "Failed to initiate Google login");
+    }
+  };
+
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -1372,7 +1400,10 @@ function AuthView({ navigate }: { navigate: (v: View) => void }) {
           </div>
 
           <div className="space-y-4">
-            <button className="w-full flex items-center justify-center gap-3 py-3.5 rounded-xl border border-slate-200 font-bold text-slate-700 hover:bg-slate-50 transition-all">
+            <button 
+              onClick={handleGoogleLogin}
+              className="w-full flex items-center justify-center gap-3 py-3.5 rounded-xl border border-slate-200 font-bold text-slate-700 hover:bg-slate-50 transition-all active:scale-[0.98]"
+            >
               <img src="https://www.google.com/favicon.ico" className="w-5 h-5" />
               Continue with Google
             </button>

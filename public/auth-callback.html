@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Authenticating...</title>
+</head>
+<body>
+  <div style="display: flex; justify-content: center; align-items: center; height: 100vh; font-family: sans-serif; color: #64748b;">
+    <p>Completing authentication, please wait...</p>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+
+    const SUPABASE_URL = "https://kghosyhfubdaeufkbwfl.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_DeIYCyPmKupBLRBN9El2lw_K9UqA9NB";
+    
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function handleAuthCallback() {
+      try {
+        // This will automatically process the hash/query params (code or tokens)
+        const { data, error } = await supabase.auth.getSession();
+        
+        if (error) throw error;
+
+        if (window.opener) {
+          // Notify the parent window
+          window.opener.postMessage({ type: 'SUPABASE_AUTH_SUCCESS' }, window.location.origin);
+          
+          // Brief delay before closing to ensure message is delivered
+          setTimeout(() => window.close(), 500);
+        } else {
+          window.location.href = '/';
+        }
+      } catch (error) {
+        console.error('Error during auth callback:', error);
+        // Optionally send error to parent
+        if (window.opener) {
+          window.opener.postMessage({ type: 'SUPABASE_AUTH_ERROR', error: error.message }, window.location.origin);
+        }
+      }
+    }
+
+    handleAuthCallback();
+  </script>
+</body>
+</html>
