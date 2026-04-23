@@ -418,6 +418,7 @@ export default function App() {
 
 function HomeView({ navigate, onBook, userState }: { navigate: (v: View) => void, onBook: (t?: Tutor) => void, userState: any }) {
   const [activeCategory, setActiveCategory] = useState('All Categories');
+  const [languageTab, setLanguageTab] = useState<'direct' | 'job'>('direct');
 
   const filteredCourses = activeCategory === 'All Categories' 
     ? COURSES 
@@ -590,10 +591,16 @@ function HomeView({ navigate, onBook, userState }: { navigate: (v: View) => void
           </div>
           <div className="flex items-center gap-4">
             <div className="flex bg-slate-100 p-1 rounded-full cursor-default">
-              <button className="bg-white text-primary px-4 py-2 rounded-full text-sm font-bold shadow-sm flex items-center gap-2">
+              <button 
+                onClick={() => setLanguageTab('direct')}
+                className={`${languageTab === 'direct' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'} px-4 py-2 rounded-full text-sm font-bold flex items-center gap-2 transition-all`}
+              >
                 <Globe size={14} /> Direct Languages
               </button>
-              <button className="text-slate-500 px-4 py-2 rounded-full text-sm font-bold flex items-center gap-2">
+              <button 
+                onClick={() => setLanguageTab('job')}
+                className={`${languageTab === 'job' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'} px-4 py-2 rounded-full text-sm font-bold flex items-center gap-2 transition-all`}
+              >
                 <Briefcase size={14} /> Job-Specific
               </button>
             </div>
@@ -603,25 +610,113 @@ function HomeView({ navigate, onBook, userState }: { navigate: (v: View) => void
           </div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-          {LANGUAGES.map((lang) => (
-            <button key={lang.name} className="bg-white p-6 rounded-xl border border-slate-100 hover:border-primary hover:shadow-xl hover:shadow-blue-50 transition-all group text-center relative overflow-hidden">
-              <div className="w-16 h-12 mx-auto mb-4 rounded-md overflow-hidden shadow-sm border border-slate-100">
-                <img src={lang.flag} alt={lang.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-              </div>
-              <h4 className="font-bold text-slate-900 mb-1">{lang.name}</h4>
-              <p className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{lang.tutors} tutors</p>
-              {lang.badge && (
-                <div className={`absolute top-2 right-2 text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider ${lang.badge === 'Most Popular' ? 'bg-blue-50 text-primary' : 'bg-green-50 text-success'}`}>
-                  {lang.badge}
+          {languageTab === 'direct' ? (
+            LANGUAGES.map((lang) => (
+              <button key={lang.name} className="bg-white p-6 rounded-xl border border-slate-100 hover:border-primary hover:shadow-xl hover:shadow-blue-50 transition-all group text-center relative overflow-hidden">
+                <div className="w-16 h-12 mx-auto mb-4 rounded-md overflow-hidden shadow-sm border border-slate-100">
+                  <img src={lang.flag} alt={lang.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                 </div>
-              )}
-            </button>
-          ))}
+                <h4 className="font-bold text-slate-900 mb-1">{lang.name}</h4>
+                <p className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{lang.tutors} tutors</p>
+                {lang.badge && (
+                  <div className={`absolute top-2 right-2 text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider ${lang.badge === 'Most Popular' ? 'bg-blue-50 text-primary' : 'bg-green-50 text-success'}`}>
+                    {lang.badge}
+                  </div>
+                )}
+              </button>
+            ))
+          ) : (
+            COURSES.slice(0, 14).map((course) => {
+              // Map categories to colors and icons for better vibe
+              const getCategoryStyle = (cat: string) => {
+                switch(cat) {
+                  case 'Business & Trade': return { 
+                    bg: 'bg-blue-50/80', 
+                    icon: <Briefcase size={22} className="text-blue-600" />, 
+                    border: 'hover:border-blue-400',
+                    badge: 'bg-blue-100 text-blue-700',
+                    accent: 'group-hover:bg-blue-100'
+                  };
+                  case 'Engineering': return { 
+                    bg: 'bg-indigo-50/80', 
+                    icon: <Settings size={22} className="text-indigo-600" />, 
+                    border: 'hover:border-indigo-400',
+                    badge: 'bg-indigo-100 text-indigo-700',
+                    accent: 'group-hover:bg-indigo-100'
+                  };
+                  case 'Tech & IT': return { 
+                    bg: 'bg-violet-50/80', 
+                    icon: <Cpu size={22} className="text-violet-600" />, 
+                    border: 'hover:border-violet-400',
+                    badge: 'bg-violet-100 text-violet-700',
+                    accent: 'group-hover:bg-violet-100'
+                  };
+                  case 'Tourism & Hospitality': return { 
+                    bg: 'bg-orange-50/80', 
+                    icon: <Plane size={22} className="text-orange-600" />, 
+                    border: 'hover:border-orange-400',
+                    badge: 'bg-orange-100 text-orange-700',
+                    accent: 'group-hover:bg-orange-100'
+                  };
+                  case 'Healthcare & Medical': return { 
+                    bg: 'bg-emerald-50/80', 
+                    icon: <Stethoscope size={22} className="text-emerald-600" />, 
+                    border: 'hover:border-emerald-400',
+                    badge: 'bg-emerald-100 text-emerald-700',
+                    accent: 'group-hover:bg-emerald-100'
+                  };
+                  case 'Legal & Finance': return { 
+                    bg: 'bg-slate-50/80', 
+                    icon: <Coins size={22} className="text-slate-700" />, 
+                    border: 'hover:border-slate-400',
+                    badge: 'bg-slate-200 text-slate-700',
+                    accent: 'group-hover:bg-slate-200'
+                  };
+                  case 'Academic & Exam Prep': return { 
+                    bg: 'bg-pink-50/80', 
+                    icon: <GraduationCap size={22} className="text-pink-600" />, 
+                    border: 'hover:border-pink-400',
+                    badge: 'bg-pink-100 text-pink-700',
+                    accent: 'group-hover:bg-pink-100'
+                  };
+                  case 'Creative & Media': return { 
+                    bg: 'bg-rose-50/80', 
+                    icon: <Shirt size={22} className="text-rose-600" />, 
+                    border: 'hover:border-rose-400',
+                    badge: 'bg-rose-100 text-rose-700',
+                    accent: 'group-hover:bg-rose-100'
+                  };
+                  default: return { 
+                    bg: 'bg-slate-50/80', 
+                    icon: <BookOpen size={22} className="text-slate-600" />, 
+                    border: 'hover:border-primary',
+                    badge: 'bg-slate-100 text-slate-600',
+                    accent: 'group-hover:bg-slate-100'
+                  };
+                }
+              };
+
+              const style = getCategoryStyle(course.category);
+
+              return (
+                <button key={course.id} className={`bg-white p-6 rounded-xl border border-slate-100 ${style.border} hover:shadow-xl hover:shadow-blue-50/50 transition-all group text-center relative overflow-hidden flex flex-col items-center`}>
+                  <div className={`w-14 h-14 mx-auto mb-4 rounded-2xl overflow-hidden shadow-inner ${style.bg} ${style.accent} flex items-center justify-center group-hover:scale-110 transition-all duration-300`}>
+                    {style.icon}
+                  </div>
+                  <h4 className="font-bold text-slate-900 mb-1 text-[13px] leading-tight group-hover:text-primary transition-colors">{course.title}</h4>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{course.tutorsAvailable} options</p>
+                  <div className={`absolute top-2 right-2 text-[8px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm ${style.badge}`}>
+                    {course.category.split(' ')[0]}
+                  </div>
+                </button>
+              );
+            })
+          )}
           <button className="bg-slate-50 p-6 rounded-xl border border-dashed border-slate-200 flex flex-col items-center justify-center text-center hover:bg-slate-100 transition-all">
             <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm mb-3">
               <Globe size={20} className="text-slate-400" />
             </div>
-            <span className="text-sm font-bold text-slate-900">+27 more</span>
+            <span className="text-sm font-bold text-slate-900">+{languageTab === 'direct' ? '27 more' : 'Many More'}</span>
           </button>
         </div>
       </section>
