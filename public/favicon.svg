@@ -1,0 +1,20 @@
+<svg width="128" height="128" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Laurel Wreath -->
+  <path d="M25 80C15 70 10 55 10 40M75 80C85 70 90 55 90 40" stroke="#0D9488" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 6" />
+  <path d="M50 90C40 90 30 85 25 80M50 90C60 90 70 85 75 80" stroke="#0D9488" stroke-width="4" stroke-linecap="round" />
+  
+  <!-- Book -->
+  <rect x="30" y="35" width="20" height="30" rx="2" fill="#0D9488" />
+  <rect x="50" y="35" width="20" height="30" rx="2" fill="#0D9488" />
+  <rect x="32" y="37" width="16" height="26" rx="1" fill="white" />
+  <rect x="52" y="37" width="16" height="26" rx="1" fill="white" />
+  <path d="M50 35V65" stroke="#0D9488" stroke-width="2" />
+  
+  <!-- Characters -->
+  <text x="36" y="55" fill="#0D9488" font-family="sans-serif" font-weight="900" font-size="12">A</text>
+  <text x="56" y="55" fill="#0D9488" font-family="sans-serif" font-weight="900" font-size="10">友</text>
+  
+  <!-- Mortarboard -->
+  <path d="M50 15L80 30L50 45L20 30L50 15Z" fill="#0D9488" />
+  <path d="M35 38V45C35 45 42 50 50 50C58 50 65 45 65 45V38" stroke="#0D9488" stroke-width="4" stroke-linecap="round" />
+</svg>

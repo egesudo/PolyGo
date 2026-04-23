@@ -80,19 +80,23 @@ const GIFT_PACKS = [
 function Logo({ light = false, horizontal = false }: { light?: boolean; horizontal?: boolean }) {
   const colorClass = light ? "text-white" : "text-[#1E3A8A]";
   const iconColor = light ? "#FFFFFF" : "#0D9488";
-  const brandColor = light ? "#FFFFFF" : "#1E3A8A";
   
   if (horizontal) {
     return (
       <div className="flex items-center gap-3 h-10 overflow-visible">
         <svg width="42" height="42" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 drop-shadow-sm overflow-visible">
-          {/* Mortarboard Cap */}
-          <path d="M50 20L85 38L50 56L15 38L50 20Z" fill={iconColor} />
-          <path d="M35 48V58C35 58 42 63 50 63C58 63 65 58 65 58V48" stroke={iconColor} strokeWidth="6" strokeLinecap="round" />
-          
           {/* Laurel Wreath */}
           <path d="M25 80C15 70 10 55 10 40M75 80C85 70 90 55 90 40" stroke={iconColor} strokeWidth="4" strokeLinecap="round" strokeDasharray="1 8" />
           <path d="M50 90C40 90 30 85 25 80M50 90C60 90 70 85 75 80" stroke={iconColor} strokeWidth="4" strokeLinecap="round" />
+          
+          {/* Mortarboard Cap */}
+          <path d="M50 20L85 38L50 56L15 38L50 20Z" fill={iconColor} />
+          <path d="M35 48V58C35 58 42 63 50 63C58 63 65 58 65 58V48" stroke={iconColor} strokeWidth="6" strokeLinecap="round" />
+
+          {/* Book (Simplified for small) */}
+          <rect x="35" y="38" width="15" height="20" rx="1" fill={light ? "rgba(255,255,255,0.2)" : "rgba(13,148,136,0.1)"} />
+          <rect x="50" y="38" width="15" height="20" rx="1" fill={light ? "rgba(255,255,255,0.2)" : "rgba(13,148,136,0.1)"} />
+          <path d="M50 38V58" stroke={iconColor} strokeWidth="2" />
         </svg>
         <div className="flex flex-col justify-center">
           <span className={`text-xl font-bold tracking-tight ${colorClass} leading-tight`}>PolyGo</span>
@@ -104,11 +108,25 @@ function Logo({ light = false, horizontal = false }: { light?: boolean; horizont
 
   return (
     <div className="flex flex-col items-center">
-      <svg width="80" height="80" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="drop-shadow-md overflow-visible">
-        <path d="M50 15L90 35L50 55L10 35L50 15Z" fill={iconColor} />
-        <path d="M30 45V60C30 60 40 68 50 68C60 68 70 60 70 60V45" stroke={iconColor} strokeWidth="6" strokeLinecap="round" />
+      <svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="drop-shadow-md overflow-visible">
+        {/* Laurel Wreath */}
         <path d="M25 85C10 70 10 50 10 35M75 85C90 70 90 50 90 35" stroke={iconColor} strokeWidth="4" strokeLinecap="round" strokeDasharray="1 10" />
         <path d="M50 95C35 95 25 90 20 85M50 95C65 95 75 90 80 85" stroke={iconColor} strokeWidth="4" strokeLinecap="round" />
+        
+        {/* Mortarboard Cap */}
+        <path d="M50 10L90 30L50 50L10 30L50 10Z" fill={iconColor} />
+        <path d="M30 40V55C30 55 40 63 50 63C60 63 70 55 70 55V40" stroke={iconColor} strokeWidth="6" strokeLinecap="round" />
+
+        {/* Book */}
+        <rect x="30" y="35" width="20" height="30" rx="2" fill={iconColor} />
+        <rect x="50" y="35" width="20" height="30" rx="2" fill={iconColor} />
+        <rect x="32" y="37" width="16" height="26" rx="1" fill={light ? "#1E293B" : "white"} />
+        <rect x="52" y="37" width="16" height="26" rx="1" fill={light ? "#1E293B" : "white"} />
+        <path d="M50 35V65" stroke={iconColor} strokeWidth="2" />
+        
+        {/* Characters */}
+        <text x="35" y="55" fill={iconColor} fontFamily="sans-serif" fontWeight="900" fontSize="12">A</text>
+        <text x="56" y="55" fill={iconColor} fontFamily="sans-serif" fontWeight="900" fontSize="9">友</text>
       </svg>
       <div className="flex flex-col items-center mt-2">
         <span className={`text-3xl font-black tracking-tighter ${colorClass} leading-none`}>PolyGo</span>
