@@ -79,43 +79,62 @@ const GIFT_PACKS = [
 
 function Logo({ light = false, horizontal = false }: { light?: boolean; horizontal?: boolean }) {
   const brandNavy = light ? "text-white" : "text-[#0A2540]";
-  const brandTeal = light ? "#FFFFFF" : "#115E59";
-  const taglineColor = light ? "text-slate-300" : "text-slate-500";
+  const brandTeal = light ? "#FFFFFF" : "#134E4A"; 
+  const taglineColor = light ? "text-slate-400" : "text-slate-500";
   
   const Icon = ({ size = 100 }: { size?: number }) => (
-    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="drop-shadow-sm overflow-visible shrink-0">
-      {/* Laurel Wreath */}
-      <path d="M25 80C15 70 10 55 10 40M75 80C85 70 90 55 90 40" stroke={brandTeal} strokeWidth="4" strokeLinecap="round" strokeDasharray="1 8" />
-      <path d="M50 90C40 90 30 85 25 80M50 90C60 90 70 85 75 80" stroke={brandTeal} strokeWidth="4" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="overflow-visible shrink-0">
+      {/* High-Fidelity Leaf Wreath - Individual Leaf Design */}
+      <g fill={brandTeal}>
+        {/* Left Curve Leaves */}
+        <path d="M22 75C20 70 14 62 14 52C14 42 18 32 24 25C22 28 18 35 18 45C18 55 22 65 26 72L22 75Z" />
+        <path d="M12 42C10 40 14 36 18 34C16 38 12 42 12 42Z" />
+        <path d="M14 55C12 53 16 49 20 47C18 51 14 55 14 55Z" />
+        <path d="M18 68C16 66 20 62 24 60C22 64 18 68 18 68Z" />
+        
+        {/* Right Curve Leaves */}
+        <path d="M78 75C80 70 86 62 86 52C86 42 82 32 76 25C78 28 82 35 82 45C82 55 78 65 74 72L78 75Z" />
+        <path d="M88 42C90 40 86 36 82 34C84 38 88 42 88 42Z" />
+        <path d="M86 55C88 53 84 49 80 47C82 51 86 55 86 55Z" />
+        <path d="M82 68C84 66 80 62 76 60C78 64 82 68 82 68Z" />
+        
+        {/* Base Foundation */}
+        <path d="M50 90C40 90 30 85 24 78C30 85 40 88 50 88C60 88 70 85 76 78C70 85 60 90 50 90Z" />
+      </g>
       
-      {/* Mortarboard */}
-      <path d="M50 15L85 32L50 49L15 32L50 15Z" fill={brandTeal} />
-      <path d="M35 35V45C35 45 42 50 50 50C58 50 65 45 65 45V35" stroke={brandTeal} strokeWidth="5" strokeLinecap="round" />
+      {/* Success Symbol - The Cap (At the Top) */}
+      <g transform="translate(32, 12) scale(0.75)" fill={brandTeal}>
+        <path d="M25 0L50 15L25 30L0 15L25 0Z" />
+        <path d="M10 18V28C10 28 17 33 25 33C33 33 40 28 40 28V18" stroke={brandTeal} strokeWidth="5" strokeLinecap="round" fill="none" />
+        <circle cx="50" cy="15" r="1.5" />
+        <path d="M50 15V25" stroke={brandTeal} strokeWidth="1.5" strokeLinecap="round" />
+      </g>
 
-      {/* Book Structure */}
-      <path d="M32 38H50V70H34C32.8954 70 32 69.1046 32 68V38Z" fill={brandTeal} />
-      <path d="M50 38H68V68C68 69.1046 67.1046 70 66 70H50V38Z" fill={brandTeal} />
-      
-      {/* Internal Pages */}
-      <rect x="35" y="41" width="12" height="26" rx="1.5" fill={light ? "#0F172A" : "white"} />
-      <rect x="53" y="41" width="12" height="26" rx="1.5" fill={light ? "#0F172A" : "white"} />
-      <path d="M50 38V70" stroke={brandTeal} strokeWidth="1.5" />
-      
-      {/* Multilingual Characters */}
-      <text x="37" y="52" fill={brandTeal} fontFamily="serif" fontWeight="900" fontSize="10">A</text>
-      <text x="55" y="52" fill={brandTeal} fontFamily="serif" fontWeight="900" fontSize="8">文</text>
-      <text x="37" y="63" fill={brandTeal} fontFamily="serif" fontWeight="900" fontSize="9">Ω</text>
-      <text x="55" y="63" fill={brandTeal} fontFamily="serif" fontWeight="900" fontSize="9">ن</text>
+      {/* The Book of Knowledge (Center) */}
+      <g transform="translate(30, 40)">
+        <path d="M0 0H20V30H2C0.89543 30 0 29.1046 0 28V0Z" fill={brandTeal} />
+        <path d="M21 0H41V28C41 29.1046 40.1046 30 39 30H21V0Z" fill={brandTeal} />
+        
+        {/* Pages */}
+        <rect x="3" y="3" width="14" height="24" rx="1" fill={light ? "#0F172A" : "white"} />
+        <rect x="24" y="3" width="14" height="24" rx="1" fill={light ? "#0F172A" : "white"} />
+        
+        {/* Multilingual Letters */}
+        <text x="6" y="14" fill={brandTeal} fontFamily="serif" fontWeight="900" fontSize="10">A</text>
+        <text x="27" y="14" fill={brandTeal} fontFamily="serif" fontWeight="900" fontSize="8">友</text>
+        <text x="6" y="24" fill={brandTeal} fontFamily="serif" fontWeight="900" fontSize="9">文</text>
+        <text x="27" y="24" fill={brandTeal} fontFamily="serif" fontWeight="900" fontSize="9">ن</text>
+      </g>
     </svg>
   );
 
   if (horizontal) {
     return (
       <div className="flex items-center gap-3">
-        <Icon size={42} />
+        <Icon size={48} />
         <div className="flex flex-col justify-center">
           <span className={`text-2xl font-black tracking-tight ${brandNavy} leading-none`}>PolyGo</span>
-          <span className={`text-[8px] font-black ${taglineColor} uppercase tracking-[0.2em] mt-1`}>Academic Language Excellence</span>
+          <span className={`text-[11px] font-bold ${taglineColor} leading-tight mt-1.5`}>Academic Language Excellence</span>
         </div>
       </div>
     );
@@ -123,10 +142,10 @@ function Logo({ light = false, horizontal = false }: { light?: boolean; horizont
 
   return (
     <div className="flex flex-col items-center">
-      <Icon size={80} />
-      <div className="flex flex-col items-center mt-3">
-        <span className={`text-4xl font-black tracking-tighter ${brandNavy} leading-none`}>PolyGo</span>
-        <span className={`text-[11px] font-black ${taglineColor} uppercase tracking-[0.3em] mt-2`}>Academic Language Excellence</span>
+      <Icon size={110} />
+      <div className="flex flex-col items-center mt-5">
+        <span className={`text-5xl font-black tracking-tighter ${brandNavy} leading-none`}>PolyGo</span>
+        <span className={`text-[15px] font-bold ${taglineColor} mt-4`}>Academic Language Excellence</span>
       </div>
     </div>
   );
