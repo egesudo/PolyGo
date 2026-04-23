@@ -46,7 +46,33 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { supabase } from './supabaseClient';
 import { TUTORS, COURSES, LANGUAGES, Tutor, Course } from './data';
 
-type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary';
+type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary' | 'pricing' | 'packages' | 'gifts';
+
+// --- BUSINESS CONFIGURATION ---
+const PLANS = [
+  { name: 'Basic', price: 25, features: ['1 Private Lesson', 'Basic Materials', '2 Languages access'] },
+  { name: 'Standard', price: 45, features: ['3 Private Lessons', 'Worksheets & Materials', '5 Languages access', 'Priority Booking'] },
+  { name: 'Premium', price: 70, features: ['5 Private Lessons', 'Unlimited Materials', 'All Languages', 'Priority Support', 'Exclusive Workshops'] }
+];
+
+const PACKAGES = {
+  private: [
+    { title: 'Self-Starter', lessons: 5, price: 95, save: '5%' },
+    { title: 'Standard Path', lessons: 10, price: 175, save: '12%', popular: true },
+    { title: 'Expert Journey', lessons: 20, price: 320, save: '20%' },
+  ],
+  group: [
+    { title: 'Social Intro', lessons: 5, price: 42, save: '7%' },
+    { title: 'Collaborative Plus', lessons: 10, price: 79, save: '12%', popular: true },
+    { title: 'Community Master', lessons: 20, price: 145, save: '20%' },
+  ]
+};
+
+const GIFT_PACKS = [
+  { lessons: 5, price: 90 },
+  { lessons: 10, price: 170 },
+  { lessons: 15, price: 240 }
+];
 
 // --- CONFIGURATION ---
 // Site logo is now a high-fidelity SVG component for guaranteed visibility.
@@ -98,6 +124,15 @@ export default function App() {
   const [scrolled, setScrolled] = useState(false);
   const [session, setSession] = useState<any>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
+  const [showCampaign, setShowCampaign] = useState(true);
+  
+  // Mock user usage state (would be from DB in real app)
+  const [userState, setUserState] = useState({
+    tokens: 50, // Welcome tokens 2x registration
+    freeTrialsRemaining: 2,
+    subscription: null,
+    enrolledLanguages: ['English']
+  });
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -171,33 +206,59 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      {/* Campaign Banner - Weekly Friday Campaign */}
+      <AnimatePresence>
+        {showCampaign && new Date().getDay() === 5 && (
+          <motion.div 
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="bg-accent text-white py-2 px-4 text-center text-sm font-bold relative z-[60] flex items-center justify-center gap-4"
+          >
+            <Zap size={16} className="animate-pulse" />
+            <span>FRIDAY FLASH SALE: 20% OFF all lesson packages! Use code: FRIDAY20</span>
+            <button onClick={() => setShowCampaign(false)} className="absolute right-4 hover:bg-white/20 p-1 rounded-full">
+              <X size={14} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Navigation */}
-      <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'glass py-2 shadow-sm border-b border-slate-200/50' : 'bg-transparent py-4'}`}>
+      <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'glass py-2 shadow-sm border-b border-slate-200/50' : 'bg-transparent py-4'} ${showCampaign && new Date().getDay() === 5 ? 'mt-9' : ''}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <button className="flex items-center group transition-all duration-300 overflow-visible" onClick={() => navigate('home')}>
             <Logo horizontal={true} />
           </button>
 
           {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden xl:flex items-center gap-x-5">
             <button onClick={() => navigate('home')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'home' ? 'text-primary' : 'text-slate-600'}`}>Home</button>
-            <button onClick={() => navigate('browse')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'browse' ? 'text-primary' : 'text-slate-600'}`}>Browse Tutors</button>
+            <button onClick={() => navigate('browse')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'browse' ? 'text-primary' : 'text-slate-600'}`}>Tutors</button>
+            <div className="h-4 w-px bg-slate-200 opacity-50 -mx-1"></div>
             <button onClick={() => navigate('practice-tests')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'practice-tests' ? 'text-primary' : 'text-slate-600'}`}>Practice Tests</button>
-            {session && <button onClick={() => navigate('vocabulary')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'vocabulary' ? 'text-primary' : 'text-slate-600'}`}>My Vocabulary</button>}
+            <button onClick={() => navigate('vocabulary')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'vocabulary' ? 'text-primary' : 'text-slate-600'}`}>My Vocabulary</button>
+            <div className="h-4 w-px bg-slate-200 opacity-50 -mx-1"></div>
+            <button onClick={() => navigate('pricing')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'pricing' ? 'text-primary' : 'text-slate-600'}`}>Pricing</button>
+            <button onClick={() => navigate('packages')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'packages' ? 'text-primary' : 'text-slate-600'}`}>Packages</button>
+            <button onClick={() => navigate('gifts')} className={`text-sm font-bold text-accent animate-pulse hover:text-accent/80 transition-colors flex items-center gap-1`}>
+              <Heart size={14} fill="currentColor" /> Gift Lessons
+            </button>
           </div>
 
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-4">
             {session ? (
               <div className="flex items-center gap-4">
-                <button className="flex items-center gap-4" onClick={() => navigate('dashboard')}>
-                  <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors">
-                    <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-bold">
-                      {session.user.email?.[0].toUpperCase()}
-                    </div>
-                    <span className="text-xs font-bold text-slate-600 truncate max-w-[100px]">{session.user.email}</span>
+                <div className="flex items-center gap-2 bg-yellow-50 text-yellow-700 px-3 py-1.5 rounded-full border border-yellow-100 shadow-sm cursor-default" title="Your Token Balance">
+                  <Coins size={14} className="text-yellow-600" />
+                  <span className="text-xs font-black">{userState.tokens}</span>
+                </div>
+                <button className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors" onClick={() => navigate('dashboard')}>
+                  <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-bold">
+                    {session.user.email?.[0].toUpperCase()}
                   </div>
+                  <span className="text-xs font-bold text-slate-600 truncate max-w-[100px]">{session.user.user_metadata?.full_name || session.user.email?.split('@')[0]}</span>
                 </button>
-                <button onClick={() => navigate('dashboard')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'dashboard' ? 'text-primary' : 'text-slate-600'}`}>Dashboard</button>
                 <button onClick={handleSignOut} className="text-sm font-semibold text-rose-500 hover:text-rose-600 transition-colors">Sign Out</button>
               </div>
             ) : (
@@ -253,12 +314,15 @@ export default function App() {
 
       <main className="flex-grow pt-20">
         <AnimatePresence mode="wait">
-          {view === 'home' && <HomeView navigate={navigate} onBook={handleBook} />}
+          {view === 'home' && <HomeView navigate={navigate} onBook={handleBook} userState={userState} />}
           {view === 'browse' && <BrowseView onBook={handleBook} />}
           {view === 'auth' && <AuthView navigate={navigate} />}
-          {view === 'dashboard' && <DashboardView session={session} navigate={navigate} />}
+          {view === 'dashboard' && <DashboardView session={session} navigate={navigate} userState={userState} setUserState={setUserState} />}
           {view === 'practice-tests' && <PracticeTestsView session={session} navigate={navigate} />}
           {view === 'vocabulary' && <VocabularyView session={session} navigate={navigate} />}
+          {view === 'pricing' && <PricingView navigate={navigate} userState={userState} />}
+          {view === 'packages' && <PackagesView navigate={navigate} />}
+          {view === 'gifts' && <GiftsView navigate={navigate} />}
         </AnimatePresence>
       </main>
 
@@ -282,10 +346,12 @@ export default function App() {
           <div>
             <h4 className="font-bold mb-6">Platform</h4>
             <ul className="space-y-4 text-slate-400 text-sm">
-              <li><button onClick={() => navigate('browse')} className="hover:text-white transition-colors">Browse Tutors</button></li>
-              <li><button onClick={() => navigate('vocabulary')} className={`hover:text-white transition-colors ${view === 'vocabulary' ? 'text-white font-bold' : ''}`}>My Vocabulary</button></li>
+              <li><button onClick={() => navigate('browse')} className="hover:text-white transition-colors">Find a Tutor</button></li>
+              <li><button onClick={() => navigate('pricing')} className="hover:text-white transition-colors">Membership Plans</button></li>
+              <li><button onClick={() => navigate('packages')} className="hover:text-white transition-colors">Lesson Packages</button></li>
+              <li><button onClick={() => navigate('gifts')} className="hover:text-white transition-colors">Gift Lessons</button></li>
               <li><button onClick={() => navigate('practice-tests')} className="hover:text-white transition-colors">Practice Tests</button></li>
-              <li><button className="hover:text-white transition-colors">AI Matching</button></li>
+              {session && <li><button onClick={() => navigate('vocabulary')} className="hover:text-white transition-colors">My Vocabulary</button></li>}
             </ul>
           </div>
 
@@ -317,7 +383,7 @@ export default function App() {
   );
 }
 
-function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (t?: Tutor) => void }) {
+function HomeView({ navigate, onBook, userState }: { navigate: (v: View) => void, onBook: (t?: Tutor) => void, userState: any }) {
   const [activeCategory, setActiveCategory] = useState('All Categories');
 
   const filteredCourses = activeCategory === 'All Categories' 
@@ -332,18 +398,24 @@ function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (
       className="space-y-24 pb-24"
     >
       {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 lg:pt-20">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 lg:pt-32">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <div className="space-y-8 fade-up">
-            <div className="inline-flex items-center gap-2 bg-blue-50 text-primary px-4 py-2 rounded-full text-sm font-bold">
-              <TrendingUp size={16} />
-              <span>#1 Career-Driven Language Platform</span>
+            <div className="flex items-center gap-3">
+              <div className="inline-flex items-center gap-2 bg-blue-50 text-primary px-4 py-2 rounded-full text-sm font-bold">
+                <TrendingUp size={16} />
+                <span>#1 Career-Driven Language Platform</span>
+              </div>
+              <div className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-600 px-4 py-2 rounded-full text-sm font-bold animate-bounce">
+                <Zap size={16} />
+                <span>2 Free Lessons Trial</span>
+              </div>
             </div>
             <h1 className="text-[64px] font-[800] text-primary leading-[1.1] tracking-[-2px]">
-              Learn Any Language, For Any <span className="text-accent">Career.</span>
+              Learn Any Language, For Any <span className="text-accent tracking-tighter">Career.</span>
             </h1>
             <p className="text-xl text-slate-600 leading-relaxed max-w-lg">
-              Master industry-specific vocabulary and cultural nuances with certified tutors who understand your professional world.
+              The only demand-driven language marketplace focused on rapid career growth and high-impact learning.
             </p>
             
             <div className="bg-white p-3 rounded-md shadow-theme border border-slate-100 flex flex-col md:flex-row gap-2">
@@ -476,7 +548,7 @@ function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (
       </section>
 
       {/* Language Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div className="space-y-4">
             <div className="text-primary font-bold text-xs tracking-widest uppercase">Explore by Language</div>
@@ -518,6 +590,191 @@ function HomeView({ navigate, onBook }: { navigate: (v: View) => void, onBook: (
             </div>
             <span className="text-sm font-bold text-slate-900">+27 more</span>
           </button>
+        </div>
+      </section>
+
+      {/* Smart Learning Tools Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          <div className="space-y-8">
+            <div className="text-primary font-bold text-xs tracking-widest uppercase">Proprietary Technology</div>
+            <h2 className="text-5xl font-black text-slate-900 tracking-tight leading-tight">Master your target language with <span className="text-primary">AI-Powered tools.</span></h2>
+            <p className="text-slate-500 text-lg font-medium leading-relaxed">
+              Beyond tutoring, PolyGo provides integrated tools to accelerate your path to fluency. Our AI adapts to your progress, generating content that matters to you.
+            </p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all cursor-pointer group" onClick={() => navigate('vocabulary')}>
+                <div className="w-12 h-12 bg-blue-50 text-primary rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                  <BookOpen size={24} />
+                </div>
+                <h4 className="text-xl font-bold text-slate-900 mb-2">AI Vocabulary</h4>
+                <p className="text-sm text-slate-500">Add words and let AI generate custom reading texts at your level (A1-C2).</p>
+              </div>
+              <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all cursor-pointer group" onClick={() => navigate('practice-tests')}>
+                <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                  <FileText size={24} />
+                </div>
+                <h4 className="text-xl font-bold text-slate-900 mb-2">Practice Tests</h4>
+                <p className="text-sm text-slate-500">Direct language and job-specific assessments to validate your professional skills.</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="relative">
+            <div className="bg-gradient-to-br from-primary to-blue-400 rounded-[40px] p-1 aspect-square overflow-hidden shadow-2xl">
+              <div className="bg-white h-full w-full rounded-[38px] p-8 space-y-6">
+                <div className="flex items-center gap-3 border-b border-slate-100 pb-6">
+                  <div className="w-10 h-10 bg-blue-50 text-primary rounded-xl flex items-center justify-center">
+                    <Cpu size={20} />
+                  </div>
+                  <div className="text-sm font-black text-slate-900 uppercase tracking-widest">AI Content Generator</div>
+                </div>
+                <div className="space-y-4">
+                  <div className="flex gap-2">
+                    <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-[10px] font-bold text-slate-600 uppercase">Input: Business English</span>
+                    <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-[10px] font-bold text-slate-600 uppercase">Level: B2</span>
+                  </div>
+                  <div className="p-4 bg-slate-50 rounded-2xl text-xs text-slate-600 leading-relaxed font-mono">
+                    "The strategic merger between the two firms required extensive due diligence. Stakeholders were concerned about the leverage ratio..."
+                  </div>
+                  <div className="flex items-center gap-4 text-[10px] font-bold text-primary">
+                    <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Grammar Checked</span>
+                    <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Context Optimized</span>
+                  </div>
+                </div>
+                <div className="pt-4">
+                  <button className="w-full py-3 bg-slate-900 text-white rounded-xl font-bold text-sm shadow-lg shadow-slate-200">Generate Custom Reading</button>
+                </div>
+              </div>
+            </div>
+            {/* Decoration */}
+            <div className="absolute -bottom-6 -right-6 w-32 h-32 bg-yellow-400/20 rounded-full blur-3xl"></div>
+            <div className="absolute -top-6 -left-6 w-32 h-32 bg-blue-400/20 rounded-full blur-3xl"></div>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Teaser */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 bg-slate-50 py-24 rounded-[64px] border border-white">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+          <div className="lg:col-span-1 space-y-6">
+            <div className="text-accent font-bold text-xs tracking-widest uppercase">Pricing Models</div>
+            <h2 className="text-4xl font-black text-slate-900 leading-tight">Flexible membership to fit your pulse.</h2>
+            <p className="text-slate-500 font-medium">Choose between monthly subscriptions for consistent growth or fixed packages for intensive bursts.</p>
+            <div className="space-y-4 pt-4">
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={14} />
+                </div>
+                <span className="text-sm font-bold text-slate-700">First 2 lessons free</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={14} />
+                </div>
+                <span className="text-sm font-bold text-slate-700">Cancel anytime</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={14} />
+                </div>
+                <span className="text-sm font-bold text-slate-700">Earn tokens for discounts</span>
+              </div>
+            </div>
+            <button onClick={() => navigate('pricing')} className="bg-primary text-white px-10 py-5 rounded-2xl font-black shadow-xl shadow-blue-100 block w-fit">View All Plans</button>
+          </div>
+          
+          <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden group hover:border-primary transition-all">
+              <div className="absolute top-4 right-4 bg-blue-50 text-primary text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest">Subscription</div>
+              <h3 className="text-2xl font-black text-slate-900 mb-4">Standard Membership</h3>
+              <ul className="space-y-3 mb-8">
+                <li className="text-sm text-slate-500 font-medium flex items-center gap-2"><ArrowRight size={12} /> 3 Private Lessons /mo</li>
+                <li className="text-sm text-slate-500 font-medium flex items-center gap-2"><ArrowRight size={12} /> Full Library Access</li>
+                <li className="text-sm text-slate-500 font-medium flex items-center gap-2"><ArrowRight size={12} /> Priority Booking</li>
+              </ul>
+              <div className="flex items-baseline gap-1 mb-8">
+                <span className="text-3xl font-black text-slate-900">$45</span>
+                <span className="text-xs text-slate-400 font-bold">/month</span>
+              </div>
+              <button onClick={() => navigate('pricing')} className="w-full py-4 bg-slate-100 text-slate-900 rounded-xl font-bold group-hover:bg-primary group-hover:text-white transition-all">Learn More</button>
+            </div>
+
+            <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden group hover:border-accent transition-all">
+              <div className="absolute top-4 right-4 bg-rose-50 text-accent text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest">Package</div>
+              <h3 className="text-2xl font-black text-slate-900 mb-4">Intensive Pack (10)</h3>
+              <ul className="space-y-3 mb-8">
+                <li className="text-sm text-slate-500 font-medium flex items-center gap-2"><ArrowRight size={12} /> 10 Private Lessons</li>
+                <li className="text-sm text-slate-500 font-medium flex items-center gap-2"><ArrowRight size={12} /> 12% Cost Savings</li>
+                <li className="text-sm text-slate-500 font-medium flex items-center gap-2"><ArrowRight size={12} /> Lifetime Access</li>
+              </ul>
+              <div className="flex items-baseline gap-1 mb-8">
+                <span className="text-3xl font-black text-slate-900">$175</span>
+                <span className="text-xs text-slate-400 font-bold">fixed price</span>
+              </div>
+              <button onClick={() => navigate('packages')} className="w-full py-4 bg-slate-100 text-slate-900 rounded-xl font-bold group-hover:bg-accent group-hover:text-white transition-all">View Packages</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Token & Viral Growth Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+        <div className="bg-slate-900 rounded-[64px] overflow-hidden p-12 lg:p-24 relative">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-[120px]"></div>
+          <div className="absolute bottom-0 left-0 w-64 h-64 bg-accent/20 rounded-full blur-[120px]"></div>
+          
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center relative z-10">
+            <div className="space-y-8">
+              <div className="inline-flex items-center gap-2 bg-white/10 text-white px-4 py-2 rounded-full text-sm font-bold border border-white/10">
+                <Coins size={16} className="text-yellow-400" />
+                <span>Earn While You Learn</span>
+              </div>
+              <h2 className="text-5xl lg:text-6xl font-black text-white tracking-tight leading-none">The <span className="text-yellow-400">Token</span> Economy.</h2>
+              <p className="text-slate-400 text-xl font-medium max-w-lg">Don't just pay for lessons, earn them. Our unique token system rewards you for registration, sharing, and referring friends.</p>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
+                <div className="bg-white/5 border border-white/10 p-6 rounded-3xl">
+                  <div className="text-3xl font-black text-white mb-1">50 <span className="text-yellow-400">Tokens</span></div>
+                  <div className="text-xs text-slate-500 font-bold uppercase tracking-widest">Sign Up Reward</div>
+                </div>
+                <div className="bg-white/5 border border-white/10 p-6 rounded-3xl">
+                  <div className="text-3xl font-black text-white mb-1">100 <span className="text-yellow-400">Tokens</span></div>
+                  <div className="text-xs text-slate-500 font-bold uppercase tracking-widest">Successful Referral</div>
+                </div>
+              </div>
+              
+              <button onClick={() => navigate('auth')} className="bg-yellow-400 text-slate-900 px-10 py-5 rounded-2xl font-black shadow-xl shadow-yellow-400/20 active:scale-95 transition-all">Join & Get 50 Tokens</button>
+            </div>
+            
+            <div className="relative">
+              <div className="bg-white/5 border border-white/10 rounded-[40px] p-8 space-y-8 backdrop-blur-xl">
+                 <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-yellow-400/20 flex items-center justify-center text-yellow-400">
+                      <TrendingUp size={24} />
+                    </div>
+                    <div>
+                      <h4 className="text-white font-bold text-lg">10 Tokens = $1</h4>
+                      <p className="text-slate-500 text-sm font-medium italic">Use tokens for instant package discounts.</p>
+                    </div>
+                 </div>
+                 
+                 <div className="space-y-4">
+                    {[
+                      { label: 'Register Account', tokens: '+50' },
+                      { label: 'Invite a Colleague', tokens: '+100' },
+                      { label: 'Share on Platform', tokens: '+30' }
+                    ].map((step, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5 group hover:bg-white/10 transition-all cursor-default">
+                        <span className="text-white font-semibold">{step.label}</span>
+                        <span className="text-yellow-400 font-black">{step.tokens} Tokens</span>
+                      </div>
+                    ))}
+                 </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -873,9 +1130,9 @@ function BrowseView({ onBook }: { onBook: (t?: Tutor) => void }) {
             </div>
 
             <div className="space-y-4">
-              <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block">Tutor Type</label>
+              <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block">Tutor Level</label>
               <div className="space-y-3">
-                {['Native Speaker', 'Industry Expert', 'Community Tutor'].map((item) => (
+                {['General Language Teacher', 'Academic / Business (Premium)'].map((item) => (
                   <label key={item} className="flex items-center gap-3 cursor-pointer group">
                     <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${filters.tutorType.includes(item) ? 'bg-primary border-primary' : 'border-slate-200 group-hover:border-primary'}`}>
                       {filters.tutorType.includes(item) && <X size={12} className="text-white" />}
@@ -1328,6 +1585,189 @@ function TutorResultCard({ tutor, onBook }: { tutor: Tutor, onBook: (t?: Tutor) 
         </div>
       </div>
     </div>
+  );
+}
+
+function PricingView({ navigate, userState }: { navigate: (v: View) => void, userState: any }) {
+  return (
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16"
+    >
+      <div className="text-center space-y-4">
+        <h1 className="text-5xl font-black text-slate-900 tracking-tight">Flexible Membership Plans</h1>
+        <p className="text-xl text-slate-500 max-w-2xl mx-auto font-medium">Subscribe to save more and gain exclusive access to premium learning materials.</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {PLANS.map((plan) => (
+          <div key={plan.name} className={`bg-white p-10 rounded-[32px] border ${plan.name === 'Standard' ? 'border-primary ring-4 ring-blue-50' : 'border-slate-100'} flex flex-col`}>
+            {plan.name === 'Standard' && <span className="bg-primary text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest w-fit mb-6">Most Popular</span>}
+            <h3 className="text-2xl font-black text-slate-900 mb-2">{plan.name}</h3>
+            <div className="flex items-baseline gap-1 mb-8">
+              <span className="text-4xl font-black text-slate-900">${plan.price}</span>
+              <span className="text-slate-400 font-bold">/month</span>
+            </div>
+            <ul className="space-y-4 mb-10 flex-grow">
+              {plan.features.map(f => (
+                <li key={f} className="flex items-center gap-3 text-slate-600 font-semibold">
+                  <CheckCircle2 size={18} className="text-success shrink-0" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+            <button className={`w-full py-4 rounded-2xl font-bold transition-all active:scale-[0.98] ${plan.name === 'Standard' ? 'bg-primary text-white shadow-lg shadow-blue-100' : 'bg-slate-50 text-slate-900 hover:bg-slate-100'}`}>
+              Select {plan.name}
+            </button>
+          </div>
+        ))}
+      </div>
+      
+      <div className="bg-blue-50 p-12 rounded-[40px] flex flex-col md:flex-row items-center gap-12">
+        <div className="flex-grow space-y-4">
+          <h2 className="text-3xl font-black text-slate-900">Refer a Friend, Earn Tokens</h2>
+          <p className="text-slate-600 font-medium">Get 100 free tokens for every friend who joins PolyGo. Tokens can be used for discounts on any package.</p>
+        </div>
+        <button onClick={() => navigate('dashboard')} className="bg-white text-primary px-10 py-5 rounded-2xl font-black shadow-xl shadow-blue-100 shrink-0">Get Invite Link</button>
+      </div>
+    </motion.div>
+  );
+}
+
+function PackagesView({ navigate }: { navigate: (v: View) => void }) {
+  const [promoCode, setPromoCode] = useState('');
+  const [appliedDiscount, setAppliedDiscount] = useState(0);
+
+  const applyPromo = () => {
+    if (promoCode.toUpperCase() === 'FRIDAY20' || promoCode.toUpperCase() === 'INFLUENCER10') {
+      setAppliedDiscount(promoCode.toUpperCase().includes('20') ? 20 : 10);
+      alert(`${promoCode} applied!`);
+    } else {
+      alert('Invalid code');
+    }
+  };
+
+  return (
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-24"
+    >
+      <div className="text-center space-y-4">
+        <h1 className="text-5xl font-black text-slate-900 tracking-tight">Lesson Packages</h1>
+        <p className="text-xl text-slate-500 font-medium italic">Buy more, save more. Using our demand-driven system to provide you the best rates.</p>
+        
+        <div className="pt-6 max-w-sm mx-auto">
+          <div className="flex p-2 bg-slate-100 rounded-2xl border border-slate-200">
+            <input 
+              type="text" 
+              placeholder="Enter Promo Code" 
+              className="bg-transparent px-4 focus:outline-none text-sm font-bold w-full uppercase"
+              value={promoCode}
+              onChange={(e) => setPromoCode(e.target.value)}
+            />
+            <button 
+              onClick={applyPromo}
+              className="bg-slate-900 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-primary transition-all whitespace-nowrap"
+            >
+              Apply
+            </button>
+          </div>
+          {appliedDiscount > 0 && <p className="text-xs font-bold text-success mt-2 text-center">Discount Applied: {appliedDiscount}%</p>}
+        </div>
+      </div>
+
+      <div className="space-y-12">
+        <div className="flex items-center gap-4 px-2">
+          <div className="w-12 h-12 bg-blue-100 text-primary rounded-xl flex items-center justify-center shrink-0">
+            <Users size={24} />
+          </div>
+          <div>
+            <h2 className="text-2xl font-black text-slate-900">Private Lesson Packages</h2>
+            <p className="text-sm text-slate-400 font-bold uppercase tracking-widest">1-on-1 Premium Intensive Learning</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {PACKAGES.private.map((p) => (
+            <div key={p.title} className="bg-white p-8 rounded-[32px] border border-slate-100 hover:border-primary transition-all group relative overflow-hidden">
+              <div className="absolute top-0 right-0 bg-accent text-white text-[10px] font-bold px-4 py-1.5 rounded-bl-xl uppercase tracking-widest">Save {p.save}</div>
+              <h3 className="text-xl font-bold text-slate-900 mb-6">{p.title}</h3>
+              <div className="text-5xl font-black text-slate-900 mb-2">{p.lessons} <span className="text-lg text-slate-400 font-bold uppercase tracking-widest">Lessons</span></div>
+              <div className="text-2xl font-bold text-primary mb-8">${p.price}</div>
+              <button className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold group-hover:bg-primary transition-colors">Choose Package</button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-12">
+        <div className="flex items-center gap-4 px-2">
+          <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">
+            <Zap size={24} />
+          </div>
+          <div>
+            <h2 className="text-2xl font-black text-slate-900">Group Lesson Packages</h2>
+            <p className="text-sm text-slate-400 font-bold uppercase tracking-widest">Scalable Social Learning Path</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {PACKAGES.group.map((p) => (
+            <div key={p.title} className="bg-white p-8 rounded-[32px] border border-slate-100 hover:border-emerald-500 transition-all group relative overflow-hidden">
+              <div className="absolute top-0 right-0 bg-emerald-500 text-white text-[10px] font-bold px-4 py-1.5 rounded-bl-xl uppercase tracking-widest">Save {p.save}</div>
+              <h3 className="text-xl font-bold text-slate-900 mb-6">{p.title}</h3>
+              <div className="text-5xl font-black text-slate-900 mb-2">{p.lessons} <span className="text-lg text-slate-400 font-bold uppercase tracking-widest">Lessons</span></div>
+              <div className="text-2xl font-bold text-emerald-600 mb-8">${p.price}</div>
+              <button className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold group-hover:bg-emerald-600 transition-colors">Choose Package</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function GiftsView({ navigate }: { navigate: (v: View) => void }) {
+  return (
+    <motion.div 
+      initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.05 }}
+      className="max-w-4xl mx-auto px-4 py-16 space-y-16"
+    >
+      <div className="text-center space-y-6">
+        <div className="w-20 h-20 bg-accent/10 text-accent mx-auto rounded-3xl flex items-center justify-center">
+          <Heart size={40} fill="currentColor" />
+        </div>
+        <h1 className="text-5xl font-black text-slate-900 tracking-tight">Gift the Global Language</h1>
+        <p className="text-xl text-slate-500 font-medium">Buy a lesson package for your friends, family or team. Education is the best gift.</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {GIFT_PACKS.map((pack) => (
+          <div key={pack.lessons} className="bg-white p-8 rounded-[40px] border-2 border-slate-100 hover:border-accent group transition-all text-center">
+            <h3 className="text-4xl font-black text-slate-900 mb-1">{pack.lessons}</h3>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6">Lessons Gift</p>
+            <div className="text-2xl font-black text-accent mb-8">${pack.price}</div>
+            <button className="w-full py-4 rounded-2xl border-2 border-slate-900 text-slate-900 font-bold group-hover:bg-accent group-hover:border-accent group-hover:text-white transition-all">Buy Gift</button>
+          </div>
+        ))}
+      </div>
+
+      <div className="glass p-12 rounded-[40px] border border-white/40 space-y-8 bg-gradient-to-br from-blue-50 to-indigo-50">
+        <h2 className="text-2xl font-black text-slate-900 text-center">Why Gift Lessons?</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="flex gap-4">
+            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0 border border-blue-100 shadow-sm">
+              <Sparkles size={20} className="text-primary" />
+            </div>
+            <p className="text-slate-600 text-sm font-medium">Empower someone to reach their career goals with specialized academic coaching.</p>
+          </div>
+          <div className="flex gap-4">
+            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0 border border-blue-100 shadow-sm">
+              <Zap size={20} className="text-orange-500" />
+            </div>
+            <p className="text-slate-600 text-sm font-medium">Instant digital delivery. Perfect for last-minute meaningful gifts.</p>
+          </div>
+        </div>
+      </div>
+    </motion.div>
   );
 }
 
@@ -1926,7 +2366,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
     setCurrentQuestionIndex(0);
 
     try {
-      const apiKey = process.env.GEMINI_API_KEY;
+      const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
       if (!apiKey) {
         throw new Error("Gemini API key is missing.");
       }
@@ -2328,7 +2768,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
     </div>
   );
 }
-function DashboardView({ session, navigate }: { session: any, navigate: (v: View) => void }) {
+function DashboardView({ session, navigate, userState, setUserState }: { session: any, navigate: (v: View) => void, userState: any, setUserState: any }) {
   const user = session?.user;
   const fullName = user?.user_metadata?.full_name || 'Language Learner';
   const email = user?.email;
@@ -2408,9 +2848,9 @@ function DashboardView({ session, navigate }: { session: any, navigate: (v: View
 
   const stats = [
     { label: 'Lessons Completed', value: completedLessons.length.toString(), icon: <BookOpen className="text-blue-600" />, color: 'bg-blue-50' },
-    { label: 'Hours Learned', value: totalHours.toString(), icon: <Clock className="text-emerald-600" />, color: 'bg-emerald-50' },
+    { label: 'Tokens Balance', value: userState.tokens.toString(), icon: <Coins className="text-yellow-600" />, color: 'bg-yellow-50' },
+    { label: 'Free Trials', value: userState.freeTrialsRemaining.toString(), icon: <Timer className="text-emerald-600" />, color: 'bg-emerald-50' },
     { label: 'Current Level', value: profile?.current_level || 'A1', icon: <Award className="text-amber-600" />, color: 'bg-amber-50' },
-    { label: 'Streak Days', value: profile?.streak_days?.toString() || '0', icon: <Zap className="text-rose-600" />, color: 'bg-rose-50' },
   ];
 
   if (loading) {
@@ -2440,15 +2880,29 @@ function DashboardView({ session, navigate }: { session: any, navigate: (v: View
             <h1 className="text-4xl font-black text-slate-900 tracking-tight">Welcome back, {fullName}!</h1>
             <p className="text-slate-500 font-medium flex items-center justify-center md:justify-start gap-2">
               <Globe size={16} />
-              {email} • Premium Member
+              {email} • {userState.subscription ? `${userState.subscription} Plan` : 'Freemium Member'}
             </p>
             <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-4">
+              {!userState.subscription && (
+                <button 
+                  onClick={() => navigate('pricing')}
+                  className="bg-accent text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2"
+                >
+                  <Zap size={16} />
+                  Upgrade to Membership
+                </button>
+              )}
               <button className="bg-slate-900 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-primary transition-all flex items-center gap-2">
                 <Settings size={16} />
                 Edit Profile
               </button>
-              <button className="bg-white text-slate-600 border border-slate-200 px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all">
-                Account Settings
+              <button onClick={() => navigate('practice-tests')} className="bg-white text-primary border border-primary px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-50 transition-all flex items-center gap-2">
+                <FileText size={16} />
+                Practice Center
+              </button>
+              <button onClick={() => navigate('vocabulary')} className="bg-white text-emerald-600 border border-emerald-600 px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-50 transition-all flex items-center gap-2">
+                <BookOpen size={16} />
+                Word Library
               </button>
             </div>
           </div>
@@ -2524,6 +2978,39 @@ function DashboardView({ session, navigate }: { session: any, navigate: (v: View
 
         {/* Progress & Upcoming */}
         <div className="space-y-12">
+          <div className="space-y-6">
+            <h2 className="text-2xl font-black text-slate-900 flex items-center gap-3">
+              <Coins className="text-yellow-500" />
+              Token Economy
+            </h2>
+            <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-8 rounded-3xl space-y-6 text-white border border-white/10 shadow-2xl shadow-slate-200">
+              <div className="flex items-center justify-between">
+                <div>
+                   <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Available Tokens</div>
+                   <div className="text-4xl font-black text-yellow-400">{userState.tokens}</div>
+                </div>
+                <div className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center text-yellow-400">
+                  <Coins size={28} />
+                </div>
+              </div>
+              
+              <div className="space-y-3 pt-4">
+                <div className="flex items-center justify-between text-sm p-4 bg-white/5 rounded-2xl border border-white/5">
+                   <span className="text-slate-300 font-medium">Referrals</span>
+                   <span className="text-white font-bold">0 / ∞</span>
+                </div>
+                <div className="flex items-center justify-between text-sm p-4 bg-white/5 rounded-2xl border border-white/5">
+                   <span className="text-slate-300 font-medium">Reward for next referral</span>
+                   <span className="text-yellow-400 font-bold">100 Tokens</span>
+                </div>
+              </div>
+
+              <button className="w-full py-4 bg-yellow-400 text-slate-900 rounded-2xl font-black shadow-lg shadow-yellow-400/20 active:scale-95 transition-all text-sm">
+                Copy Referral Link
+              </button>
+            </div>
+          </div>
+
           <div className="space-y-6">
             <h2 className="text-2xl font-black text-slate-900 flex items-center gap-3">
               <TrendingUp className="text-emerald-500" />
