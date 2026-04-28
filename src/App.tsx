@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Search, 
@@ -41,6 +41,8 @@ import {
   Plus,
   Edit,
   BookMarked,
+  Check,
+  MessageSquare,
 } from 'lucide-react';
 import { GoogleGenAI, Type } from "@google/genai";
 import { supabase, signInWithGoogle } from './supabaseClient';
@@ -72,6 +74,15 @@ const GIFT_PACKS = [
   { lessons: 5, price: 90 },
   { lessons: 10, price: 170 },
   { lessons: 15, price: 240 }
+];
+
+const CAREER_ROLES = [
+  { id: 'dev', name: 'Software Developer', icon: <Cpu size={24} /> },
+  { id: 'mkt', name: 'Marketing Specialist', icon: <TrendingUp size={24} /> },
+  { id: 'sales', name: 'Sales Representative', icon: <Coins size={24} /> },
+  { id: 'hr', name: 'HR Specialist', icon: <Users size={24} /> },
+  { id: 'des', name: 'Designer', icon: <LayoutDashboard size={24} /> },
+  { id: 'supp', name: 'Customer Support', icon: <Heart size={24} /> },
 ];
 
 // --- CONFIGURATION ---
@@ -563,6 +574,114 @@ function HomeView({ navigate, onBook, userState }: { navigate: (v: View) => void
         </div>
       </section>
 
+      {/* Gamified AI Practice Promo - PURPLE GAME THEME */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-game-purple rounded-[48px] p-8 lg:p-16 border-[6px] border-black shadow-game relative overflow-hidden group">
+          {/* Pixelated Background Accents */}
+          <div className="absolute top-0 right-0 w-64 h-64 bg-game-pink opacity-20 blur-[100px]"></div>
+          <div className="absolute bottom-0 left-0 w-64 h-64 bg-game-yellow opacity-10 blur-[100px]"></div>
+          
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center relative z-10">
+            <div className="space-y-10">
+              <div className="inline-flex items-center gap-3 bg-white/10 backdrop-blur-md px-6 py-3 rounded-full border-2 border-white/20 shadow-xl">
+                <motion.div 
+                  animate={{ scale: [1, 1.2, 1] }}
+                  transition={{ repeat: Infinity, duration: 1.5 }}
+                  className="w-10 h-10 bg-game-yellow text-black rounded-full flex items-center justify-center shadow-[2px_2px_0px_rgba(0,0,0,1)]"
+                >
+                  <Star fill="currentColor" size={20} />
+                </motion.div>
+                <span className="text-[12px] font-game text-white uppercase tracking-[0.2em] drop-shadow-md">NEW GAME MODE</span>
+              </div>
+              
+              <div className="space-y-6">
+                <h2 className="text-5xl lg:text-7xl font-game text-white leading-[1.1] tracking-tight drop-shadow-[4px_4px_0px_rgba(0,0,0,0.5)]">
+                  LEVEL UP <br />
+                  <span className="text-game-yellow">WRITING</span>
+                </h2>
+                
+                <p className="text-xl text-white/80 font-pixel leading-relaxed max-w-lg">
+                  CHOOSE YOUR CAREER PATH.
+                  COLLECT XP. UNLOCK SCENARIOS.
+                  MASTER FLUENCY LIKE A PRO.
+                </p>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row gap-8 items-start sm:items-center pt-4">
+                <button 
+                  onClick={() => navigate('practice-tests')} 
+                  className="bg-game-pink text-white px-12 py-6 rounded-none border-4 border-black font-game shadow-game hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all text-xl flex items-center gap-4 group"
+                >
+                  <Zap size={24} className="fill-game-yellow text-game-yellow" />
+                  START GAME
+                </button>
+                
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-3">
+                    <div className="w-48 h-4 bg-black/40 rounded-none border-2 border-white/20 overflow-hidden">
+                      <motion.div 
+                        initial={{ width: '0%' }}
+                        animate={{ width: '88%' }}
+                        transition={{ duration: 2 }}
+                        className="h-full bg-game-yellow"
+                      ></motion.div>
+                    </div>
+                    <span className="text-[10px] font-game text-white">88% DAILY GOAL</span>
+                  </div>
+                  <p className="text-white/40 text-[10px] font-pixel tracking-widest uppercase">+2.4k PLAYERS ACTIVE NOW</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="relative">
+              {/* Game Character & Dialogue UI */}
+              <div className="bg-black/20 backdrop-blur-sm rounded-none border-4 border-black p-10 shadow-game relative group-hover:-translate-y-2 transition-transform duration-500">
+                <div className="space-y-10">
+                  {/* Boss / NPC Avatar */}
+                  <div className="flex items-end gap-6">
+                    <div className="w-24 h-24 bg-game-pink border-4 border-black shadow-game shrink-0 overflow-hidden">
+                      <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=Felix" alt="avatar" className="w-full h-full p-2" />
+                    </div>
+                    <div className="bg-white p-6 rounded-none border-4 border-black shadow-game relative flex-grow">
+                      <p className="text-sm font-game text-black leading-relaxed">
+                        CAN YOU <span className="bg-game-purple/20 text-game-purple px-2 py-1">_____</span> THE DOCS?
+                      </p>
+                      {/* Pixel Arrow */}
+                      <div className="absolute -left-4 bottom-4 w-4 h-4 bg-white border-l-4 border-b-4 border-black"></div>
+                    </div>
+                  </div>
+                  
+                  {/* Player Stats HUD */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-game-purple text-white p-4 border-4 border-black shadow-game flex items-center justify-between">
+                      <span className="text-[10px] font-game">XP</span>
+                      <span className="text-sm font-game text-game-yellow">840</span>
+                    </div>
+                    <div className="bg-game-pink text-white p-4 border-4 border-black shadow-game flex items-center justify-between">
+                      <span className="text-[10px] font-game">LVL</span>
+                      <span className="text-sm font-game text-game-yellow">05</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Floating Pixel Elements */}
+              <motion.div 
+                animate={{ y: [0, -20, 0] }}
+                transition={{ duration: 3, repeat: Infinity }}
+                className="absolute -top-10 -right-4 w-24 h-24 bg-game-yellow border-4 border-black shadow-game flex items-center justify-center -rotate-12"
+              >
+                <Award size={48} className="text-black" />
+              </motion.div>
+              
+              <div className="absolute -bottom-10 right-10 bg-white px-6 py-3 border-4 border-black shadow-game rotate-3 italic font-game text-black text-xs">
+                PERFECT! +20XP
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="bg-[#F1F5F9] py-12 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between mb-8">
@@ -1022,6 +1141,74 @@ function HomeView({ navigate, onBook, userState }: { navigate: (v: View) => void
                 <p className="text-sm text-slate-500 leading-relaxed">{item.desc}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* GAMIFIED RETRIEVAL CTA SECTION */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div className="bg-game-purple border-8 border-black p-1 lg:p-2 shadow-game rounded-none relative overflow-hidden">
+          <div className="bg-game-purple p-8 lg:p-16 border-4 border-black relative">
+            {/* Game Grid Overlay */}
+            <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, #000 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
+            
+            <div className="relative z-10 flex flex-col lg:flex-row items-center gap-16">
+              <div className="flex-1 space-y-8 text-center lg:text-left">
+                <div className="inline-flex items-center gap-3 bg-black text-white px-4 py-2 border-2 border-black font-game text-[10px] shadow-game uppercase tracking-widest">
+                  <Zap fill="#FDE047" size={14} className="text-yellow-400" /> NEW FEATURE
+                </div>
+                <h2 className="text-4xl lg:text-7xl font-game text-white drop-shadow-[4px_4px_0_rgba(0,0,0,1)] uppercase leading-tight">
+                  GAMIFIED AI <br/> RETRIEVAL PRACTICE
+                </h2>
+                <p className="text-lg lg:text-xl font-pixel text-purple-100 max-w-xl uppercase leading-relaxed">
+                  Stop passive learning. Enter the arena and speak your way to fluency with our new pixel-style dialogue simulator.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-6 pt-4 justify-center lg:justify-start">
+                  <button 
+                    onClick={() => navigate('practice-tests')}
+                    className="bg-game-yellow text-black px-12 py-6 border-4 border-black shadow-game font-game text-sm hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all uppercase"
+                  >
+                    PLAY NOW
+                  </button>
+                  <div className="flex -space-x-3 items-center justify-center">
+                    {[1, 2, 3, 4].map(i => (
+                      <div key={i} className="w-12 h-12 rounded-none border-4 border-black bg-white flex items-center justify-center font-game text-xs overflow-hidden">
+                        <img src={`https://api.dicebear.com/7.x/pixel-art/svg?seed=${i + 10}`} alt="Player" className="w-full h-full object-cover" />
+                      </div>
+                    ))}
+                    <span className="pl-6 text-[10px] font-game text-white uppercase">+12k PLAYERS TODAY</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="w-full lg:w-[450px] aspect-square bg-black/20 border-4 border-black/30 relative flex items-center justify-center group overflow-hidden">
+                {/* Mock Game UI Preview */}
+                <div className="w-full h-full bg-[#2d1b4d] p-6 space-y-4 relative">
+                    <div className="flex items-center justify-between border-b-2 border-white/10 pb-4">
+                      <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 border-2 border-white bg-game-pink" />
+                          <div className="space-y-1">
+                            <div className="h-2 w-16 bg-white/20" />
+                            <div className="h-1.5 w-10 bg-white/10" />
+                          </div>
+                      </div>
+                      <div className="flex gap-1">
+                          {[1,2,3].map(i => <div key={i} className="w-4 h-4 bg-red-500 border border-black" />)}
+                      </div>
+                    </div>
+                    <div className="space-y-3 pt-4">
+                      <div className="bg-white/5 p-4 border-2 border-white/10 text-[10px] font-pixel text-white uppercase italic">"HOW DO YOU SAY 'I WOULD LIKE TO ORDER A COFFEE' IN BUSINESS SPANISH?"</div>
+                      <div className="bg-game-purple/50 p-4 border-2 border-black/50 text-[10px] font-game text-white animate-pulse">______ UN CAFÉ, POR FAVOR.</div>
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-game-purple to-transparent pointer-events-none" />
+                </div>
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:scale-110 transition-transform cursor-pointer" onClick={() => navigate('practice-tests')}>
+                    <div className="w-20 h-20 bg-game-yellow border-4 border-black shadow-game flex items-center justify-center">
+                      <Play fill="black" size={32} />
+                    </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -2479,8 +2666,9 @@ function VocabularyView({ session, navigate }: { session: any, navigate: (v: Vie
   );
 }
 
+
 function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: View) => void }) {
-  const [step, setStep] = useState<'landing' | 'selection' | 'interface' | 'results' | 'retrieval-selection' | 'retrieval-scenarios' | 'retrieval-practice' | 'retrieval-feedback'>('landing');
+  const [step, setStep] = useState<'landing' | 'selection' | 'interface' | 'results' | 'retrieval-selection' | 'retrieval-scenarios' | 'retrieval-practice' | 'retrieval-feedback' | 'retrieval-path' | 'retrieval-role'>('landing');
   const [mode, setMode] = useState<'tests' | 'retrieval'>('tests');
   const [selectedTest, setSelectedTest] = useState<any>(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState<any>(null);
@@ -2490,16 +2678,108 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
   const [timeLeft, setTimeLeft] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [dynamicQuestions, setDynamicQuestions] = useState<any[]>([]);
+  const [isFeedbackScaled, setIsFeedbackScaled] = useState(false);
   
   // Retrieval states
-  const [retrievalConfig, setRetrievalConfig] = useState<{ language: string, level: string, context: string }>({ language: 'English', level: 'Intermediate', context: 'Daily Conversation' });
+  const [retrievalConfig, setRetrievalConfig] = useState<{ 
+    language: string, 
+    level: string, 
+    context: string,
+    path: 'direct' | 'job' | null,
+    role: string | null 
+  }>({ 
+    language: 'English', 
+    level: 'Beginner', 
+    context: 'Daily Conversation',
+    path: null,
+    role: null
+  });
   const [availableScenarios, setAvailableScenarios] = useState<any[]>([]);
   const [activeScenario, setActiveScenario] = useState<any>(null);
   const [retrievalDialogue, setRetrievalDialogue] = useState<any[]>([]);
   const [currentTurnIndex, setCurrentTurnIndex] = useState(0);
   const [userRetrievalInput, setUserRetrievalInput] = useState('');
   const [retrievalFeedback, setRetrievalFeedback] = useState<any>(null);
-  const [retrievalStats, setRetrievalStats] = useState({ correct: 0, total: 0, xp: 0, streak: 0 });
+  const [retrievalStats, setRetrievalStats] = useState({ 
+    correct: 0, 
+    total: 0, 
+    xp: 240, // Mock initial XP for better visual
+    streak: 3,
+    level: 2
+  });
+
+  const xpPerLevel = 500;
+  const progressPercent = ((retrievalStats.xp % xpPerLevel) / xpPerLevel) * 100;
+  
+  const updateStatsWithXP = (xpGain: number, missionComplete: boolean = false) => {
+    setRetrievalStats(prev => {
+      const newXP = prev.xp + xpGain;
+      const newLevel = Math.floor(newXP / xpPerLevel) + 1;
+      const leveledUp = newLevel > prev.level;
+      
+      return {
+        ...prev,
+        xp: newXP,
+        level: newLevel,
+        streak: missionComplete ? prev.streak + 1 : prev.streak
+      };
+    });
+  };
+
+  const submitRetrievalTurn = async () => {
+    const currentTurn = retrievalDialogue[currentTurnIndex];
+    
+    if (currentTurn.type === 'practice') {
+      if (!userRetrievalInput.trim()) return;
+      
+      setIsGenerating(true);
+      try {
+        const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
+        const ai = new GoogleGenAI({ apiKey });
+        const prompt = `Evaluate our language learning retrieval write.
+        Context: "${activeScenario?.title}".
+        Target Answer: "${currentTurn.gap}".
+        User Answer: "${userRetrievalInput}".
+        Check for semantic correctness and grammar. Allow small natural variations.
+        Output JSON with: correct (boolean), perfect (boolean), suggestion (if not perfect), explanation (why this phrase works), alternatives (list of strings).`;
+        
+        const response = await ai.models.generateContent({
+          model: "gemini-3-flash-preview",
+          contents: prompt,
+          config: { responseMimeType: "application/json" }
+        });
+        
+        const feedback = JSON.parse(response.text || '{}');
+        setRetrievalFeedback(feedback);
+        
+        // Store user answer in turn object
+        const updatedDialogue = [...retrievalDialogue];
+        updatedDialogue[currentTurnIndex].userAnswer = userRetrievalInput;
+        setRetrievalDialogue(updatedDialogue);
+        
+        setStep('retrieval-feedback');
+        const xpEarned = feedback.perfect ? 20 : feedback.correct ? 10 : 0;
+        
+        // Use the helper to update XP and Level
+        updateStatsWithXP(xpEarned);
+        
+      } catch (err) {
+        console.error("Feedback failed:", err);
+      } finally {
+        setIsGenerating(false);
+      }
+    } else {
+      if (currentTurnIndex < retrievalDialogue.length - 1) {
+        setCurrentTurnIndex(prev => prev + 1);
+      } else {
+        const finalRetrievalScore = retrievalStats.total > 0 
+          ? Math.round((retrievalStats.correct / retrievalStats.total) * 100) 
+          : 100;
+        setScore(finalRetrievalScore);
+        setStep('results');
+      }
+    }
+  };
 
   const timerRef = useRef<any>(null);
 
@@ -2541,51 +2821,21 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
       if (!apiKey) {
         throw new Error("Gemini API key is missing.");
       }
+      
       const ai = new GoogleGenAI({ apiKey });
       const prompt = `Generate a language proficiency test in ${test.language} for the category '${test.name}' and level '${difficulty.level}'. 
       The test must have exactly ${difficulty.questions} questions.
-      Include a mix of 'multiple-choice' and 'fill-in-the-blank' questions.`;
+      Include a mix of 'multiple-choice' and 'fill-in-the-blank' questions.
+      Output JSON with "questions" array. Each question should have: type (multiple-choice or fill-in-the-blank), question, options (array of strings if multiple choice), correct (index 0-3), correctAnswer (string if fill-in), hint.`;
 
       const response = await ai.models.generateContent({
         model: "gemini-3-flash-preview",
         contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              questions: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    type: { type: Type.STRING, description: "multiple-choice or fill-in-the-blank" },
-                    question: { type: Type.STRING },
-                    options: { 
-                      type: Type.ARRAY, 
-                      items: { type: Type.STRING },
-                      description: "For multiple-choice: 4 options"
-                    },
-                    correct: { 
-                      type: Type.INTEGER, 
-                      description: "For multiple-choice: index 0-3"
-                    },
-                    correctAnswer: { 
-                      type: Type.STRING,
-                      description: "For fill-in-the-blank"
-                    },
-                    hint: { type: Type.STRING }
-                  },
-                  required: ["type", "question"]
-                }
-              }
-            },
-            required: ["questions"]
-          }
-        }
+        config: { responseMimeType: "application/json" }
       });
-
-      const data = JSON.parse(response.text || '{}');
+      const text = response.text || '';
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      const data = JSON.parse(jsonMatch ? jsonMatch[0] : '{}');
       
       setDynamicQuestions(data.questions);
       setStep('interface');
@@ -2601,7 +2851,6 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
           return prev - 1;
         });
       }, 1000);
-
     } catch (err: any) {
       console.error("Test generation error:", err);
       alert("Failed to generate test: " + err.message);
@@ -2746,60 +2995,96 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                 </div>
               </div>
             ) : (
-              <div className="max-w-4xl mx-auto space-y-8">
-                {/* Retrieval Writing Landing */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="bg-gradient-to-br from-indigo-600 to-violet-700 p-8 rounded-[40px] text-white space-y-6 shadow-xl shadow-indigo-200">
-                    <div className="w-16 h-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center">
-                      <Zap size={32} />
+              <div className="max-w-6xl mx-auto space-y-12">
+                {/* GAME HUD OVERVIEW */}
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                  <div className="bg-game-purple p-8 border-4 border-black shadow-game relative group overflow-hidden">
+                    <div className="absolute top-0 right-0 p-2 opacity-20"><Zap size={48} /></div>
+                    <div className="space-y-2 relative z-10">
+                      <div className="text-[10px] font-game text-white/60">PLAYER LEVEL</div>
+                      <div className="text-4xl font-game text-white">{retrievalStats.level.toString().padStart(2, '0')}</div>
+                      <div className="w-full h-3 bg-black/40 border-2 border-white/20">
+                        <motion.div 
+                          initial={{ width: 0 }}
+                          animate={{ width: `${progressPercent}%` }}
+                          className="h-full bg-game-yellow"
+                        />
+                      </div>
+                      <div className="text-[8px] font-game text-white/40">{retrievalStats.xp} / {(retrievalStats.level) * xpPerLevel} XP</div>
                     </div>
-                    <div className="space-y-2">
-                      <h2 className="text-3xl font-black">Retrieval Writing</h2>
-                      <p className="text-indigo-100 opacity-90 leading-relaxed">
-                        Boost your fluency through active recall. Practice by completing realistic conversations in any context.
-                      </p>
-                    </div>
-                    <ul className="space-y-3">
-                      {['Active Recall Practice', 'Dynamic Dialogue UI', 'AI Real-time Evaluation', 'Job-Specific Scenarios'].map(feat => (
-                        <li key={feat} className="flex items-center gap-3 text-sm font-bold">
-                          <CheckCircle2 size={18} className="text-white" />
-                          {feat}
-                        </li>
-                      ))}
-                    </ul>
-                    <button 
-                      onClick={() => setStep('retrieval-selection')}
-                      className="w-full py-4 bg-white text-indigo-700 rounded-2xl font-black shadow-lg hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
-                    >
-                      Enter Practice Module <ArrowRight size={20} />
-                    </button>
                   </div>
 
-                  <div className="space-y-6">
-                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-6">
-                      <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center font-black text-xl">
-                        {retrievalStats.xp}
-                      </div>
-                      <div>
-                        <div className="text-sm font-bold text-slate-400">Total XP Earned</div>
-                        <div className="font-black text-slate-900">Expert Linguist Level</div>
-                      </div>
+                  <div className="bg-game-pink p-8 border-4 border-black shadow-game flex items-center justify-between">
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-game text-white/60">XP BALANCE</div>
+                      <div className="text-3xl font-game text-white">{retrievalStats.xp}</div>
                     </div>
-                    
-                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-6">
-                      <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center font-black text-xl">
-                        {retrievalStats.streak}
+                    <Star fill="#FDE047" className="text-game-yellow" size={32} />
+                  </div>
+
+                  <div className="bg-white p-8 border-4 border-black shadow-game flex items-center justify-between">
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-game text-slate-400">WIN STREAK</div>
+                      <div className="text-3xl font-game text-black">{retrievalStats.streak}</div>
+                    </div>
+                    <Zap fill="#F97316" className="text-accent" size={32} />
+                  </div>
+
+                  <div className="bg-game-yellow p-8 border-4 border-black shadow-game flex items-center justify-between">
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-game text-black/40">SCENARIOS</div>
+                      <div className="text-3xl font-game text-black">12/48</div>
+                    </div>
+                    <Globe className="text-black/20" size={32} />
+                  </div>
+                </div>
+
+                {/* GAME HUB MAIN PANEL */}
+                <div className="bg-white border-4 border-black shadow-game overflow-hidden">
+                  <div className="p-12 lg:p-20 grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+                    <div className="space-y-8">
+                      <div className="space-y-4">
+                        <h2 className="text-4xl font-game text-black leading-tight">THE PRACTICE HUB</h2>
+                        <p className="text-slate-500 font-pixel leading-relaxed">
+                          EMBARK ON MISSIONS. FILL THE GAPS. <br />
+                          WIN XP. LEVEL UP YOUR CAREER VOICEOVER.
+                        </p>
                       </div>
-                      <div>
-                        <div className="text-sm font-bold text-slate-400">Current Streak</div>
-                        <div className="font-black text-slate-900">Keep it going!</div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="bg-slate-50 p-6 border-2 border-slate-100 flex items-center gap-4">
+                          <CheckCircle2 className="text-success" />
+                          <span className="text-xs font-game">AI-EVALUATED</span>
+                        </div>
+                        <div className="bg-slate-50 p-6 border-2 border-slate-100 flex items-center gap-4">
+                          <Target className="text-accent" />
+                          <span className="text-xs font-game">CAREER FOCUS</span>
+                        </div>
                       </div>
+
+                      <button 
+                        onClick={() => setStep('retrieval-path')}
+                        className="w-full bg-game-purple text-white py-6 border-4 border-black shadow-game font-game text-xl hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center justify-center gap-4 group"
+                      >
+                        <Play size={24} fill="currentColor" />
+                        START MISSION
+                      </button>
                     </div>
 
-                    <div className="bg-slate-50 p-6 rounded-3xl border border-dashed border-slate-200">
-                      <div className="text-sm font-bold text-slate-600 mb-2">Recommended for You</div>
-                      <p className="text-sm text-slate-500 mb-4">Complete a "Daily Conversation" in Spanish at Intermediate level.</p>
-                      <button className="text-xs font-black text-primary hover:underline">VIEW RECOMMENDATIONS</button>
+                    <div className="relative flex justify-center">
+                      {/* Character Preview */}
+                      <div className="w-64 h-64 bg-game-purple/10 border-4 border-black border-dashed rounded-full flex items-center justify-center">
+                        <motion.div 
+                          animate={{ y: [0, -10, 0] }}
+                          transition={{ duration: 2, repeat: Infinity }}
+                          className="w-48 h-48 bg-white border-4 border-black shadow-game flex items-center justify-center"
+                        >
+                          <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=Poly" alt="character" className="w-full h-full p-6" />
+                        </motion.div>
+                      </div>
+                      <div className="absolute -bottom-4 bg-white border-4 border-black px-6 py-2 font-game text-xs shadow-game">
+                        PLAYER_ONE
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2964,56 +3249,166 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
             key="results"
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="max-w-2xl mx-auto text-center space-y-8"
+            className="max-w-4xl mx-auto space-y-12"
           >
-            <div className="bg-white p-12 rounded-[40px] border border-slate-100 shadow-sm space-y-8">
-              <div className="w-24 h-24 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto">
-                <CheckCircle2 size={48} />
-              </div>
-              
-              <div className="space-y-2">
-                <h2 className="text-4xl font-black text-slate-900">Great Job!</h2>
-                <p className="text-slate-500 font-medium">You've successfully finished the {selectedTest?.name || (retrievalConfig?.context || 'Retrieval')} session.</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-6">
-                <div className="bg-slate-50 p-8 rounded-3xl">
-                  <div className="text-5xl font-black text-slate-900 mb-1">{score}%</div>
-                  <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">Accuracy Score</div>
-                </div>
-                <div className="bg-slate-50 p-8 rounded-3xl">
-                  <div className="text-5xl font-black text-primary mb-1">
-                    {score >= 80 ? 'Adv' : score >= 50 ? 'Int' : 'Beg'}
+            <div className="bg-white border-4 border-black shadow-game overflow-hidden">
+               <div className="bg-game-purple p-8 text-center border-b-4 border-black">
+                  <h2 className="text-4xl font-game text-white leading-tight drop-shadow-sm">MISSION ACCOMPLISHED</h2>
+                  <p className="text-sm font-pixel text-white/70">LEVELING UP YOUR FLUENCY ONE MISSION AT A TIME.</p>
+               </div>
+               
+               <div className="p-12 space-y-12">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                     <div className="bg-slate-50 border-4 border-black p-8 text-center space-y-4 shadow-game hover:translate-y-1 transition-transform">
+                        <div className="text-[10px] font-game text-slate-400 uppercase">PRECISION</div>
+                        <div className="text-4xl font-game text-black">{score}%</div>
+                        <div className="w-full h-2 bg-black/5">
+                           <div className="h-full bg-success" style={{ width: `${score}%` }} />
+                        </div>
+                     </div>
+                     <div className="bg-game-yellow/10 border-4 border-game-yellow p-8 text-center space-y-4 shadow-game animate-pulse">
+                        <div className="text-[10px] font-game text-game-yellow uppercase font-bold">XP GAINED</div>
+                        <div className="text-4xl font-game text-black">+{retrievalStats.xp}</div>
+                        <div className="text-[10px] font-pixel text-slate-500 italic">NEW BALANCE: {retrievalStats.xp + 50}</div>
+                     </div>
+                     <div className="bg-slate-50 border-4 border-black p-8 text-center space-y-4 shadow-game">
+                        <div className="text-[10px] font-game text-slate-400 uppercase">RANK</div>
+                        <div className="text-2xl font-game text-game-pink">
+                           {score >= 80 ? 'S-TIER' : score >= 50 ? 'A-TIER' : 'B-TIER'}
+                        </div>
+                     </div>
                   </div>
-                  <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">Skill Level</div>
+
+                  <div className="bg-black text-white p-8 border-4 border-black shadow-game flex items-center justify-between">
+                     <div className="space-y-1">
+                        <div className="text-[10px] font-game text-white/50 uppercase">MISSION FEEDBACK</div>
+                        <p className="font-pixel text-lg">
+                           {score >= 80 ? 'EXCEPTIONAL WORK. YOU ARE MASTERING THE RETRIEVAL MECHANIC.' : 
+                            score >= 50 ? 'GOOD MISSION. KEEP PRACTICING TO UNLOCK LEGENDARY CONTENT.' : 
+                            'MISSION COMPLETE. REVIEW YOUR GAPS TO IMPROVE PRECISION.'}
+                        </p>
+                     </div>
+                     <Zap size={48} className="text-game-yellow animate-bounce" fill="currentColor" />
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-6">
+                    <button 
+                      onClick={() => {
+                        setStep('landing');
+                        setRetrievalDialogue([]);
+                        setCurrentTurnIndex(0);
+                        setUserRetrievalInput('');
+                      }}
+                      className="flex-1 py-6 bg-white text-black border-4 border-black font-game text-sm shadow-game hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
+                    >
+                      RETURN TO HUB
+                    </button>
+                    <button 
+                      onClick={() => navigate('dashboard')}
+                      className="flex-1 py-6 bg-game-purple text-white border-4 border-black font-game text-sm shadow-game hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center justify-center gap-3"
+                    >
+                      VIEW DASHBOARD <ArrowRight size={20} />
+                    </button>
+                  </div>
+               </div>
+            </div>
+          </motion.div>
+        )}
+
+        {step === 'retrieval-path' && (
+          <motion.div 
+            key="retrieval-path"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="max-w-4xl mx-auto space-y-12"
+          >
+            <button onClick={() => setStep('landing')} className="flex items-center gap-4 text-xs font-game text-slate-400 hover:text-black transition-colors">
+              <ChevronLeft size={16} /> BACK TO HUB
+            </button>
+
+            <div className="text-center space-y-4">
+              <h2 className="text-4xl font-game text-black leading-tight drop-shadow-sm">CHOOSE YOUR PATH</h2>
+              <p className="text-sm font-pixel text-slate-500 max-w-xl mx-auto">EVERYDAY FLUENCY OR PROFESSIONAL CAREER DOMINANCE?</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10 pt-8">
+              <button 
+                onClick={() => {
+                  setRetrievalConfig(prev => ({ ...prev, path: 'direct', role: null, context: 'Daily Conversation' }));
+                  setStep('retrieval-selection');
+                }}
+                className="group relative bg-white p-12 border-4 border-black shadow-game hover:translate-x-2 hover:translate-y-2 hover:shadow-none transition-all text-center flex flex-col items-center gap-10 duration-300"
+              >
+                <div className="w-24 h-24 bg-game-purple/10 text-game-purple border-4 border-black shadow-game flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <Globe size={48} />
                 </div>
-              </div>
+                <div className="space-y-4">
+                  <h3 className="text-2xl font-game text-black">DIRECT</h3>
+                  <p className="text-xs font-pixel text-slate-500">DAILY CHATS, TRAVEL, AND SOCIAL LIFE MISSIONS.</p>
+                </div>
+                <div className="mt-4 px-10 py-4 bg-game-purple text-white border-2 border-black font-game text-[10px] tracking-[0.2em] uppercase">
+                  ENTER PATH
+                </div>
+              </button>
 
-              <div className="p-6 bg-blue-50 rounded-2xl text-primary font-bold">
-                {score >= 80 ? 'Great job! You have a strong command of this material.' : 
-                 score >= 50 ? 'Good progress! Keep practicing to reach the next level.' : 
-                 'You need more practice. Try reviewing the core concepts.'}
-              </div>
+              <button 
+                onClick={() => {
+                  setRetrievalConfig(prev => ({ ...prev, path: 'job' }));
+                  setStep('retrieval-role');
+                }}
+                className="group relative bg-white p-12 border-4 border-black shadow-game hover:translate-x-2 hover:translate-y-2 hover:shadow-none transition-all text-center flex flex-col items-center gap-10 duration-300"
+              >
+                <div className="w-24 h-24 bg-game-pink/10 text-game-pink border-4 border-black shadow-game flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <Briefcase size={48} />
+                </div>
+                <div className="space-y-4">
+                  <h3 className="text-2xl font-game text-black">JOB-MODE</h3>
+                  <p className="text-xs font-pixel text-slate-500">PRO MEETINGS, INTERVIEWS, AND CAREER MISSIONS.</p>
+                </div>
+                <div className="mt-4 px-10 py-4 bg-game-pink text-white border-2 border-black font-game text-[10px] tracking-[0.2em] uppercase">
+                  PICK CAREER
+                </div>
+              </button>
+            </div>
+          </motion.div>
+        )}
 
-              <div className="flex flex-col sm:flex-row gap-4">
+        {step === 'retrieval-role' && (
+          <motion.div 
+            key="retrieval-role"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="max-w-5xl mx-auto space-y-12"
+          >
+            <button onClick={() => setStep('retrieval-path')} className="flex items-center gap-4 text-xs font-game text-slate-400 hover:text-black transition-colors">
+              <ChevronLeft size={16} /> BACK TO PATH
+            </button>
+
+            <div className="text-center space-y-4">
+              <h2 className="text-4xl font-game text-black leading-tight drop-shadow-sm">SELECT YOUR ROLE</h2>
+              <p className="text-sm font-pixel text-slate-500 max-w-xl mx-auto uppercase">TAILOR YOUR MISSIONS TO YOUR PROFESSIONAL IDENTITY.</p>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-8 pt-4">
+              {CAREER_ROLES.map((role) => (
                 <button 
+                  key={role.id}
                   onClick={() => {
-                    setStep('landing');
-                    setRetrievalDialogue([]);
-                    setCurrentTurnIndex(0);
-                    setUserRetrievalInput('');
+                    setRetrievalConfig(prev => ({ ...prev, role: role.name, context: 'Professional Introduction' }));
+                    setStep('retrieval-selection');
                   }}
-                  className="flex-1 py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-primary transition-all"
+                  className="bg-white p-10 border-4 border-black shadow-game hover:translate-x-2 hover:translate-y-2 hover:shadow-none transition-all text-left flex flex-col gap-8 group"
                 >
-                  Back to Center
+                  <div className="w-16 h-16 bg-slate-100 text-slate-400 group-hover:bg-black group-hover:text-game-yellow border-4 border-black shadow-game flex items-center justify-center transition-all">
+                    {role.icon}
+                  </div>
+                  <h3 className="text-lg font-game text-black leading-tight">{role.name}</h3>
+                  <div className="flex items-center justify-between mt-auto">
+                    <span className="text-[8px] font-game text-game-pink uppercase tracking-widest bg-rose-50 px-3 py-1.5 border border-black italic">SELECT</span>
+                    <ArrowRight size={20} className="text-black/20 group-hover:text-black transition-colors" />
+                  </div>
                 </button>
-                <button 
-                  onClick={() => navigate('dashboard')}
-                  className="flex-1 py-4 bg-primary/10 text-primary rounded-2xl font-black hover:bg-primary/20 transition-all flex items-center justify-center gap-2"
-                >
-                  Go to Dashboard <ArrowRight size={18} />
-                </button>
-              </div>
+              ))}
             </div>
           </motion.div>
         )}
@@ -3023,131 +3418,132 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
             key="retrieval-selection"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="max-w-4xl mx-auto space-y-8"
+            className="max-w-5xl mx-auto space-y-12"
           >
-            <button onClick={() => setStep('landing')} className="flex items-center gap-2 text-sm font-bold text-slate-400 hover:text-primary transition-colors">
-              <ChevronLeft size={16} /> Back to Center
+            <button onClick={() => retrievalConfig.path === 'job' ? setStep('retrieval-role') : setStep('retrieval-path')} className="flex items-center gap-4 text-xs font-game text-slate-400 hover:text-black transition-colors">
+              <ChevronLeft size={16} /> BACK TO {retrievalConfig.path === 'job' ? 'ROLES' : 'PATH'}
             </button>
             
-            <div className="bg-white p-12 rounded-[40px] border border-slate-100 shadow-sm space-y-12">
-              <div className="text-center space-y-2">
-                <h2 className="text-3xl font-black text-slate-900">Set Up Your Practice</h2>
-                <p className="text-slate-500">Choose your context and difficulty to sharpen your writing retrieval skills.</p>
+            <div className="bg-white border-4 border-black shadow-game overflow-hidden">
+              <div className="bg-black p-4 flex items-center justify-between">
+                <div className="text-[10px] font-game text-white uppercase tracking-widest flex items-center gap-2">
+                   MISSION CONFIGURATION
+                </div>
+                <div className="w-16 h-4 bg-game-purple/30 border border-white/10" />
               </div>
+              
+              <div className="p-12 space-y-12">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                  <div className="space-y-6">
+                    <label className="text-[10px] font-game text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                       TARGET LANGUAGE
+                    </label>
+                    <div className="grid grid-cols-2 gap-4">
+                      {['English', 'Spanish', 'French', 'German', 'Japanese', 'Turkish'].map(lang => (
+                        <button 
+                          key={lang}
+                          onClick={() => setRetrievalConfig(prev => ({ ...prev, language: lang }))}
+                          className={`py-4 px-6 border-4 font-game text-[10px] transition-all flex items-center justify-between ${retrievalConfig.language === lang ? 'bg-game-purple border-black text-white shadow-game transform -translate-x-1 -translate-y-1' : 'bg-white border-slate-100 text-slate-400 hover:border-black'}`}
+                        >
+                          {lang}
+                          {retrievalConfig.language === lang && <Check size={12} />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div className="space-y-4">
-                  <label className="text-sm font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                    <Globe size={14} /> Language
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {['English', 'Spanish', 'French', 'German', 'Japanese', 'Arabic', 'Turkish', 'Italian', 'Mandarin', 'Portuguese'].map(lang => (
-                      <button 
-                        key={lang}
-                        onClick={() => setRetrievalConfig(prev => ({ ...prev, language: lang }))}
-                        className={`py-2 px-3 rounded-xl border text-left text-xs font-bold transition-all ${retrievalConfig.language === lang ? 'bg-primary/5 border-primary text-primary' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-200'}`}
-                      >
-                        {lang}
-                      </button>
-                    ))}
+                  <div className="space-y-6">
+                    <label className="text-[10px] font-game text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                       PRACTICE CONTEXT
+                    </label>
+                    <div className="grid grid-cols-1 gap-4 max-h-[350px] overflow-y-auto pr-4 custom-scrollbar">
+                      {(retrievalConfig.path === 'job' ? [
+                        `${retrievalConfig.role} Interview`,
+                        'Client Presentation',
+                        'Internal Team Sync',
+                        'Industry Conference',
+                        'Project Proposal',
+                        'Crisis Management'
+                      ] : [
+                        'At the Restaurant',
+                        'Directions & Travel',
+                        'Meeting Friends',
+                        'Hotel Check-in',
+                        'Hobbies & Life',
+                        'Market Shopping'
+                      ]).map(ctx => (
+                        <button 
+                          key={ctx}
+                          onClick={() => setRetrievalConfig(prev => ({ ...prev, context: ctx }))}
+                          className={`py-6 px-8 border-4 font-game text-[10px] text-left transition-all flex items-center justify-between ${retrievalConfig.context === ctx ? 'bg-game-pink border-black text-white shadow-game transform -translate-x-1 -translate-y-1' : 'bg-white border-slate-100 text-slate-400 hover:border-black'}`}
+                        >
+                          {ctx}
+                          {retrievalConfig.context === ctx && <Target size={12} />}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <label className="text-sm font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                    <TrendingUp size={14} /> Difficulty
-                  </label>
-                  <div className="grid grid-cols-1 gap-2">
-                    {['Beginner', 'Intermediate', 'Advanced'].map(level => (
-                      <button 
-                        key={level}
-                        onClick={() => setRetrievalConfig(prev => ({ ...prev, level: level }))}
-                        className={`py-3 px-4 rounded-xl border text-left font-bold transition-all ${retrievalConfig.level === level ? 'bg-primary/5 border-primary text-primary' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-200'}`}
-                      >
-                        {level}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <label className="text-sm font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                    <Target size={14} /> Context
-                  </label>
-                  <div className="grid grid-cols-1 gap-1.5 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                    {[
-                      'Daily Conversation', 
-                      'Job Interview Prep', 
-                      'Engineering Scrum Meeting', 
-                      'Medical Diagnosis Chat', 
-                      'Legal Client Consultation', 
-                      'Economic Data Analysis',
-                      'Technical IT Support',
-                      'Tourism & Hotel Check-in',
-                      'Creative Brief Review',
-                      'Business Negotiation',
-                      'Academic Lecture Discussion',
-                      'Emergency Response'
-                    ].map(ctx => (
-                      <button 
-                        key={ctx}
-                        onClick={() => setRetrievalConfig(prev => ({ ...prev, context: ctx }))}
-                        className={`py-2.5 px-4 rounded-xl border text-left text-xs font-bold transition-all ${retrievalConfig.context === ctx ? 'bg-primary/5 border-primary text-primary' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-200'}`}
-                      >
-                        {ctx}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <button 
-                onClick={async () => {
-                  setIsGenerating(true);
-                  try {
-                    const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
-                    const ai = new GoogleGenAI({ apiKey });
-                    const prompt = `Generate 4 realistic dialogue scenarios for learning ${retrievalConfig.language} at ${retrievalConfig.level} level in a ${retrievalConfig.context} context. Output JSON with a "scenarios" array, each having: id, title, description.`;
-                    
-                    const response = await ai.models.generateContent({
-                      model: "gemini-3-flash-preview",
-                      contents: prompt,
-                      config: {
-                        responseMimeType: "application/json",
-                        responseSchema: {
-                          type: Type.OBJECT,
-                          properties: {
-                            scenarios: {
-                              type: Type.ARRAY,
-                              items: {
-                                type: Type.OBJECT,
-                                properties: {
-                                  id: { type: Type.STRING },
-                                  title: { type: Type.STRING },
-                                  description: { type: Type.STRING }
-                                }
-                              }
-                            }
-                          }
-                        }
+                <div className="flex flex-col md:flex-row gap-8 items-center pt-8 border-t-2 border-black/5">
+                    <div className="flex-1 space-y-2">
+                       <div className="text-[8px] font-game text-slate-400 italic font-bold uppercase">
+                         CURRENT RANK: {retrievalStats.level < 5 ? 'NOVICE' : retrievalStats.level < 15 ? 'VETERAN' : 'ELITE'}
+                       </div>
+                       <div className="text-[10px] font-game text-black uppercase">
+                         {retrievalStats.level >= 5 ? 'NEW LEVELS UNLOCKED! CHOOSE YOUR DIFFICULTY.' : 'REACH LEVEL 5 TO UNLOCK INTERMEDIATE MISSIONS.'}
+                       </div>
+                    </div>
+                    {retrievalStats.level >= 5 && (
+                      <div className="flex gap-4">
+                        {['Beginner', 'Intermediate', 'Advanced'].map(lvl => {
+                          const isLocked = lvl === 'Intermediate' ? retrievalStats.level < 5 : lvl === 'Advanced' ? retrievalStats.level < 10 : false;
+                          if (isLocked) return null;
+                          return (
+                            <button 
+                              key={lvl}
+                              onClick={() => setRetrievalConfig(prev => ({ ...prev, level: lvl }))}
+                              className={`px-4 py-2 border-2 border-black font-game text-[8px] transition-all ${retrievalConfig.level === lvl ? 'bg-black text-white' : 'bg-white text-black hover:bg-slate-50'}`}
+                            >
+                              {lvl}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <button 
+                     onClick={async () => {
+                       setIsGenerating(true);
+                       try {
+                         const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
+                         const ai = new GoogleGenAI({ apiKey });
+                         const roleContext = retrievalConfig.path === 'job' ? `professional career as a ${retrievalConfig.role}` : 'everyday life';
+                         const prompt = `Generate 4 realistic dialogue scenarios for learning ${retrievalConfig.language} at ${retrievalConfig.level} level for a ${roleContext}, focusing on the context: "${retrievalConfig.context}". Output JSON with a "scenarios" array, each having: id, title, description.`;
+                        
+                        const response = await ai.models.generateContent({
+                          model: "gemini-3-flash-preview",
+                          contents: prompt,
+                          config: { responseMimeType: "application/json" }
+                        });
+                        const text = response.text || '';
+                        const jsonMatch = text.match(/\{[\s\S]*\}/);
+                        const data = JSON.parse(jsonMatch ? jsonMatch[0] : '{}');
+                        setAvailableScenarios(data.scenarios || []);
+                        setStep('retrieval-scenarios');
+                      } catch (err) {
+                        console.error("Failed to generate scenarios:", err);
+                      } finally {
+                        setIsGenerating(false);
                       }
-                    });
-                    
-                    const data = JSON.parse(response.text || '{}');
-                    setAvailableScenarios(data.scenarios || []);
-                    setStep('retrieval-scenarios');
-                  } catch (err) {
-                    console.error("Failed to generate scenarios:", err);
-                  } finally {
-                    setIsGenerating(false);
-                  }
-                }}
-                disabled={isGenerating}
-                className="w-full py-5 bg-slate-900 text-white rounded-[20px] font-black shadow-lg hover:bg-primary transition-all flex items-center justify-center gap-3 disabled:opacity-50"
-              >
-                {isGenerating ? <Zap className="animate-pulse" /> : <TrendingUp size={20} />}
-                {isGenerating ? "GENERATING SCENARIOS..." : "GENERATE SESSION SCENARIOS"}
-              </button>
+                    }}
+                    disabled={isGenerating}
+                    className="w-full md:w-auto px-16 py-6 bg-game-purple text-white border-4 border-black shadow-game font-game text-sm hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center justify-center gap-4 disabled:opacity-50"
+                  >
+                    {isGenerating ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" /> : <Play size={18} fill="currentColor" />}
+                    {isGenerating ? "INITIALIZING..." : "LAUNCH AI MISSION"}
+                  </button>
+                </div>
+              </div>
             </div>
           </motion.div>
         )}
@@ -3157,19 +3553,33 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
             key="retrieval-scenarios"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="max-w-4xl mx-auto space-y-8"
+            className="max-w-5xl mx-auto space-y-12"
           >
-            <button onClick={() => setStep('retrieval-selection')} className="flex items-center gap-2 text-sm font-bold text-slate-400 hover:text-primary transition-colors">
-              <ChevronLeft size={16} /> Back to Config
-            </button>
-
-            <div className="text-center space-y-2">
-              <h2 className="text-3xl font-black text-slate-900">Select Your Scenario</h2>
-              <p className="text-slate-500">Pick a scenario to start practicing active recall writing.</p>
+            <div className="flex items-center justify-between">
+              <button onClick={() => setStep('retrieval-selection')} className="flex items-center gap-4 text-xs font-game text-slate-400 hover:text-black transition-colors">
+                <ChevronLeft size={16} /> CHANGE MISSION PARAMS
+              </button>
+              
+              <div className="flex items-center gap-6">
+                <div className="flex items-center gap-2 bg-black text-white px-4 py-2 border-2 border-black shadow-game">
+                  <Star fill="#FDE047" size={12} />
+                  <span className="text-[10px] font-game">XP: {retrievalStats.xp}</span>
+                </div>
+                <div className="flex items-center gap-2 bg-game-pink text-white px-4 py-2 border-2 border-black shadow-game">
+                  <Zap fill="white" size={12} />
+                  <span className="text-[10px] font-game">S: {retrievalStats.streak}</span>
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {availableScenarios.map((scenario) => (
+            <div className="text-center space-y-4">
+              <h2 className="text-4xl font-game text-black drop-shadow-sm">MISSION SELECT</h2>
+              <p className="text-xs font-pixel text-slate-500 uppercase tracking-widest">UNLOCKED SCENARIOS FOR {retrievalConfig.language} - LVL {retrievalStats.level}</p>
+            </div>
+
+            {/* SCENARIO MAP / GRID */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+              {availableScenarios.map((scenario, index) => (
                 <button 
                   key={scenario.id}
                   onClick={async () => {
@@ -3187,29 +3597,11 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                       const response = await ai.models.generateContent({
                         model: "gemini-3-flash-preview",
                         contents: prompt,
-                        config: {
-                          responseMimeType: "application/json",
-                          responseSchema: {
-                            type: Type.OBJECT,
-                            properties: {
-                              dialogue: {
-                                type: Type.ARRAY,
-                                items: {
-                                  type: Type.OBJECT,
-                                  properties: {
-                                    speaker: { type: Type.STRING },
-                                    text: { type: Type.STRING },
-                                    gap: { type: Type.STRING },
-                                    hint: { type: Type.STRING },
-                                    type: { type: Type.STRING }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
+                        config: { responseMimeType: "application/json" }
                       });
-                      const data = JSON.parse(response.text || '{}');
+                      const text = response.text || '';
+                      const jsonMatch = text.match(/\{[\s\S]*\}/);
+                      const data = JSON.parse(jsonMatch ? jsonMatch[0] : '{}');
                       setRetrievalDialogue(data.dialogue || []);
                       setCurrentTurnIndex(0);
                       setStep('retrieval-practice');
@@ -3219,18 +3611,42 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                       setIsGenerating(false);
                     }
                   }}
-                  className="bg-white p-8 rounded-[32px] border border-slate-100 text-left hover:border-primary hover:shadow-xl hover:shadow-indigo-50/50 transition-all flex flex-col group h-full"
+                  className="bg-white border-4 border-black p-10 shadow-game hover:translate-x-2 hover:translate-y-2 hover:shadow-none transition-all text-left flex items-start gap-8 relative group h-full"
                 >
-                  <div className="w-12 h-12 bg-slate-50 text-slate-400 group-hover:bg-primary group-hover:text-white rounded-2xl flex items-center justify-center mb-6 transition-all">
-                    <BookOpen size={20} />
+                  <div className="w-16 h-16 bg-game-purple text-white border-4 border-black shadow-game flex items-center justify-center shrink-0 font-game text-xl group-hover:scale-110 transition-transform">
+                    {index + 1}
                   </div>
-                  <h3 className="text-xl font-bold text-slate-900 mb-2">{scenario.title}</h3>
-                  <p className="text-sm text-slate-500 mb-8 flex-grow">{scenario.description}</p>
-                  <div className="flex items-center justify-between mt-auto">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/5 px-2 py-1 rounded">START PRACTICE</span>
-                    <ArrowRight size={16} className="text-slate-300 group-hover:text-primary transition-colors" />
+                  <div className="space-y-4">
+                    <h3 className="text-xl font-game text-black drop-shadow-sm">{scenario.title}</h3>
+                    <p className="text-xs font-pixel text-slate-500 leading-relaxed uppercase">{scenario.description}</p>
+                    <div className="flex items-center gap-4">
+                      <div className="px-3 py-1.5 bg-success/10 text-success border border-success/20 text-[8px] font-game uppercase">UNLOCKED</div>
+                      <div className="text-[8px] font-game text-slate-400">+50 XP REWARD</div>
+                    </div>
                   </div>
+                  <ArrowRight size={24} className="absolute bottom-10 right-10 text-black/10 group-hover:text-black transition-colors" />
                 </button>
+              ))}
+
+              {/* MOCK LOCKED SCENARIOS */}
+              {[1, 2].map((_, i) => (
+                <div 
+                  key={`locked-${i}`}
+                  className="bg-slate-50 border-4 border-slate-200 p-10 text-left flex items-start gap-8 relative opacity-50 cursor-not-allowed grayscale"
+                >
+                  <div className="w-16 h-16 bg-slate-300 text-white border-4 border-slate-400 flex items-center justify-center shrink-0 font-game text-xl">
+                    {availableScenarios.length + i + 1}
+                  </div>
+                  <div className="space-y-4">
+                    <h3 className="text-xl font-game text-slate-400 drop-shadow-sm">LOCKED MISSION</h3>
+                    <p className="text-xs font-pixel text-slate-300 leading-relaxed uppercase">REACH LEVEL {retrievalStats.level + 1} TO UNLOCK THIS SCENARIO.</p>
+                    <div className="flex items-center gap-4">
+                      <div className="px-3 py-1.5 bg-slate-100 text-slate-400 border border-slate-200 text-[8px] font-game uppercase flex items-center gap-2">
+                        <X size={10} /> LOCKED
+                      </div>
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
           </motion.div>
@@ -3241,169 +3657,136 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
             key="retrieval-practice"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="max-w-4xl mx-auto space-y-8"
+            className="max-w-5xl mx-auto space-y-10"
           >
-             {/* Practice Header */}
-             <div className="flex items-center justify-between bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
-              <div className="flex items-center gap-4">
-                <div className="text-sm font-black text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg uppercase tracking-widest">
-                  Turn {currentTurnIndex + 1}/{retrievalDialogue.length}
-                </div>
-                <div className="text-sm font-bold text-slate-400">
-                  {activeScenario?.title} • {retrievalConfig.level}
-                </div>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-1.5 text-xs font-black text-rose-500 bg-rose-50 px-2 py-1 rounded-md">
-                  <Star size={12} fill="currentColor" /> {retrievalStats.xp} XP
-                </div>
-                <button onClick={() => setStep('landing')} className="text-slate-300 hover:text-rose-500 transition-colors">
-                  <X size={20} />
-                </button>
-              </div>
-            </div>
-
-            {/* Chat/Dialogue Interface */}
-            <div className="bg-white rounded-[40px] border border-slate-100 shadow-sm overflow-hidden flex flex-col min-h-[500px]">
-              <div className="p-8 space-y-6 flex-grow overflow-y-auto">
-                {retrievalDialogue.slice(0, currentTurnIndex + 1).map((turn: any, i: number) => {
-                  const isUser = turn.speaker.toLowerCase() === 'user' || turn.speaker === 'You';
-                  const isCurrent = i === currentTurnIndex;
-                  const isPractice = turn.type === 'practice';
-
-                  return (
-                    <motion.div 
-                      key={i}
-                      initial={{ opacity: 0, x: isUser ? 20 : -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div className={`max-w-[80%] space-y-2`}>
-                        <div className={`text-[10px] font-black uppercase tracking-widest px-2 ${isUser ? 'text-right text-indigo-400' : 'text-slate-400'}`}>
-                          {turn.speaker}
-                        </div>
-                        <div className={`p-6 rounded-[24px] text-lg font-medium leading-relaxed ${isUser ? 'bg-indigo-600 text-white rounded-tr-none shadow-lg shadow-indigo-100' : 'bg-slate-100 text-slate-800 rounded-tl-none'}`}>
-                          {isCurrent && isPractice ? (
-                            <div className="space-y-4">
-                              <div className="flex flex-wrap items-center gap-2">
-                                {turn.text.split('______').map((part: string, index: number, array: string[]) => (
-                                  <span key={index}>
-                                    {part}
-                                    {index < array.length - 1 && (
-                                      <input 
-                                        autoFocus
-                                        value={userRetrievalInput}
-                                        onChange={(e) => setUserRetrievalInput(e.target.value)}
-                                        className="inline-block min-w-[120px] bg-indigo-500/50 border-b-2 border-white focus:outline-none focus:bg-indigo-400/50 text-white px-2 py-0.5 rounded-sm placeholder:text-indigo-200"
-                                        placeholder="..."
-                                      />
-                                    )}
-                                  </span>
-                                ))}
-                              </div>
-                              {turn.hint && (
-                                <div className="text-xs font-bold text-indigo-200 bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2">
-                                  <Zap size={12} /> {turn.hint}
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <span>{turn.text.replace('______', turn.userAnswer || turn.gap || '______')}</span>
-                          )}
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-
-              {/* Action Bar */}
-              <div className="p-8 bg-slate-50 border-t border-slate-100">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex-grow">
-                    {retrievalDialogue[currentTurnIndex]?.type === 'practice' ? (
-                      <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">FILL IN THE GAPS TO CONTINUE DIALOGUE</p>
-                    ) : (
-                      <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">READ THE DIALOGUE TO CONTINUE</p>
-                    )}
+             {/* GAME HUD HEADER */}
+             <div className="bg-white border-4 border-black p-6 shadow-game flex items-center justify-between">
+                <div className="flex items-center gap-8">
+                  <div className="space-y-1">
+                    <div className="text-[8px] font-game text-slate-400">MISSION</div>
+                    <div className="text-[10px] font-game text-black uppercase">{activeScenario?.title}</div>
                   </div>
-                  <button 
-                    onClick={async () => {
-                      const currentTurn = retrievalDialogue[currentTurnIndex];
-                      
-                      if (currentTurn.type === 'practice') {
-                        if (!userRetrievalInput.trim()) return;
-                        
-                        setIsGenerating(true);
-                        try {
-                          const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
-                          const ai = new GoogleGenAI({ apiKey });
-                          const prompt = `Evaluate our language learning retrieval write.
-                          Context: "${activeScenario?.title}".
-                          Target Answer: "${currentTurn.gap}".
-                          User Answer: "${userRetrievalInput}".
-                          Check for semantic correctness and grammar. Allow small natural variations.
-                          Output JSON with: correct (boolean), suggestion (if incorrect), explanation (why this phrase works), alternatives (list of strings).`;
-                          
-                          const response = await ai.models.generateContent({
-                            model: "gemini-3-flash-preview",
-                            contents: prompt,
-                            config: {
-                              responseMimeType: "application/json",
-                              responseSchema: {
-                                type: Type.OBJECT,
-                                properties: {
-                                  correct: { type: Type.BOOLEAN },
-                                  suggestion: { type: Type.STRING },
-                                  explanation: { type: Type.STRING },
-                                  alternatives: { type: Type.ARRAY, items: { type: Type.STRING } }
-                                }
-                              }
-                            }
-                          });
-                          
-                          const feedback = JSON.parse(response.text || '{}');
-                          setRetrievalFeedback(feedback);
-                          
-                          // Store user answer in turn object
-                          const updatedDialogue = [...retrievalDialogue];
-                          updatedDialogue[currentTurnIndex].userAnswer = userRetrievalInput;
-                          setRetrievalDialogue(updatedDialogue);
-                          
-                          setStep('retrieval-feedback');
-                          setRetrievalStats(prev => ({ 
-                            ...prev, 
-                            total: prev.total + 1,
-                            correct: feedback.correct ? prev.correct + 1 : prev.correct,
-                            xp: feedback.correct ? prev.xp + 25 : prev.xp 
-                          }));
-                        } catch (err) {
-                          console.error("Feedback failed:", err);
-                        } finally {
-                          setIsGenerating(false);
-                        }
-                      } else {
-                        // Just move to next turn
-                        if (currentTurnIndex < retrievalDialogue.length - 1) {
-                          setCurrentTurnIndex(prev => prev + 1);
-                        } else {
-                          // End of dialogue
-                          const finalRetrievalScore = retrievalStats.total > 0 
-                            ? Math.round((retrievalStats.correct / retrievalStats.total) * 100) 
-                            : 100;
-                          setScore(finalRetrievalScore);
-                          setStep('results');
-                        }
-                      }
-                    }}
-                    disabled={isGenerating}
-                    className="px-8 py-4 bg-slate-900 text-white rounded-2xl font-black shadow-lg hover:bg-primary transition-all flex items-center justify-center gap-2 min-w-[200px]"
-                  >
-                    {isGenerating ? "EVALUATING..." : (retrievalDialogue[currentTurnIndex]?.type === 'practice' ? "CHECK ANSWER" : "NEXT TURN")}
-                    {isGenerating ? <Zap className="animate-pulse" size={18} /> : <ArrowRight size={18} />}
+                  <div className="w-px h-8 bg-black/10" />
+                  <div className="space-y-1">
+                    <div className="text-[8px] font-game text-slate-400">PROGRESS</div>
+                    <div className="text-[10px] font-game text-game-purple">{currentTurnIndex + 1} / {retrievalDialogue.length}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-6">
+                  <div className="bg-game-yellow text-black border-2 border-black px-4 py-2 font-game text-[10px] shadow-game">
+                    XP: {retrievalStats.xp}
+                  </div>
+                  <button onClick={() => setStep('retrieval-scenarios')} className="text-black/20 hover:text-red-500 transition-colors">
+                    <X size={24} strokeWidth={3} />
                   </button>
                 </div>
-              </div>
+             </div>
+
+            {/* RETRIEVAL CONTENT: Game-style Dialogue */}
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
+               {/* Left: Character Info */}
+               <div className="space-y-8">
+                  <div className="bg-white border-4 border-black p-6 shadow-game text-center space-y-4">
+                    <div className="w-32 h-32 bg-slate-50 border-4 border-black mx-auto overflow-hidden">
+                      <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=Poly" alt="character" className="w-full h-full p-2" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-game text-black uppercase">PLAYER_ONE</div>
+                      <div className="text-[8px] font-pixel text-slate-400">LVL {retrievalStats.level} BILINGUAL</div>
+                    </div>
+                  </div>
+
+                  <div className="bg-game-purple/5 border-4 border-black border-dashed p-6 space-y-4">
+                    <div className="text-[10px] font-game text-game-purple">MISSION TIPS</div>
+                    <ul className="space-y-3">
+                      <li className="text-[10px] font-pixel text-slate-600 flex items-start gap-2">
+                        <Check size={12} className="shrink-0" /> ALWAYS USE POLITE FORMS
+                      </li>
+                      <li className="text-[10px] font-pixel text-slate-600 flex items-start gap-2">
+                        <Check size={12} className="shrink-0" /> CHECK VERB TENSES
+                      </li>
+                    </ul>
+                  </div>
+               </div>
+
+               {/* Middle/Right: Dialogue Feed */}
+               <div className="lg:col-span-3 space-y-6">
+                  <div className="bg-white border-4 border-black p-10 shadow-game min-h-[600px] flex flex-col">
+                    <div className="flex-grow space-y-10 mb-10 overflow-y-auto max-h-[500px] pr-4 custom-scrollbar">
+                      {retrievalDialogue.slice(0, currentTurnIndex + 1).map((turn: any, i: number) => {
+                        const isUserContent = turn.speaker.toLowerCase() === 'user' || turn.speaker === 'You';
+                        const isActiveTurn = i === currentTurnIndex;
+                        const isPracticeType = turn.type === 'practice';
+
+                        return (
+                          <motion.div 
+                            key={i}
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            className={`flex ${isUserContent ? 'justify-end' : 'justify-start'}`}
+                          >
+                            <div className={`max-w-[85%] ${isUserContent ? 'bg-game-purple text-white shadow-game border-4 border-black p-6' : 'bg-slate-50 text-black border-4 border-black p-6'} relative`}>
+                              <div className={`text-[8px] font-game text-white/50 mb-4 ${isUserContent ? 'text-right' : 'text-black/30'}`}>
+                                {turn.speaker.toUpperCase()}
+                              </div>
+
+                              <div className="font-pixel text-lg leading-relaxed whitespace-pre-wrap">
+                                {isActiveTurn && isPracticeType ? (
+                                  <div className="space-y-6">
+                                    <div className="flex flex-wrap items-center gap-3">
+                                      {turn.text.split('______').map((part: string, idx: number, arr: string[]) => (
+                                        <React.Fragment key={idx}>
+                                          {part}
+                                          {idx < arr.length - 1 && (
+                                            <input 
+                                              autoFocus
+                                              value={userRetrievalInput}
+                                              onChange={(e) => setUserRetrievalInput(e.target.value)}
+                                              onKeyPress={(e) => e.key === 'Enter' && submitRetrievalTurn()}
+                                              className={`font-pixel px-4 py-1 outline-none min-w-[200px] transition-all uppercase ${isUserContent ? 'bg-white/20 border-b-4 border-white text-white placeholder:text-white/40 focus:bg-white/30' : 'bg-black/5 border-b-4 border-black text-black placeholder:text-black/30 focus:bg-black/10'}`}
+                                              placeholder="TYPE HERE..."
+                                            />
+                                          )}
+                                        </React.Fragment>
+                                      ))}
+                                    </div>
+                                    {turn.hint && (
+                                      <div className="bg-black/10 p-4 border-2 border-dashed border-white/20 flex items-center gap-3">
+                                        <Zap size={14} className="text-game-yellow" />
+                                        <span className="text-[10px] uppercase font-pixel text-white/80">HINT: {turn.hint}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span>{turn.text.replace('______', turn.userAnswer || turn.gap || '______')}</span>
+                                )}
+                              </div>
+
+                              {/* Pointer decoration for speech bubble */}
+                              <div className={`absolute top-1/2 -mt-2 w-4 h-4 rotate-45 border-black border-b-4 border-r-4 ${isUserContent ? 'bg-game-purple left-full -ml-2 border-t-0 border-l-0' : 'bg-slate-50 right-full -mr-2 border-t-4 border-l-4'}`} />
+                            </div>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Bottom Action Bar */}
+                    <div className="border-t-4 border-black pt-8 flex items-center justify-between">
+                       <p className="text-[8px] font-game text-slate-400 uppercase">
+                          {retrievalDialogue[currentTurnIndex]?.type === 'practice' ? 'INPUT REQUIRED TO CONTINUE...' : 'PRESS ENTER OR NEXT MISSION STEP'}
+                       </p>
+                       <button 
+                        onClick={submitRetrievalTurn}
+                        disabled={(retrievalDialogue[currentTurnIndex]?.type === 'practice' && !userRetrievalInput.trim()) || isGenerating}
+                        className="bg-game-yellow text-black border-4 border-black px-12 py-4 font-game text-xs shadow-game hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all disabled:opacity-50 flex items-center gap-4"
+                       >
+                          {isGenerating ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-black border-t-transparent" /> : (currentTurnIndex === retrievalDialogue.length - 1 ? 'FINISH MISSION' : 'SEND MESSAGE')}
+                          {!isGenerating && <Play size={16} fill="currentColor" />}
+                       </button>
+                    </div>
+                  </div>
+               </div>
             </div>
           </motion.div>
         )}
@@ -3413,67 +3796,91 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
             key="retrieval-feedback"
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-hidden"
           >
-            <div className={`bg-white w-full max-w-lg rounded-[48px] p-10 border shadow-2xl space-y-8 ${retrievalFeedback.correct ? 'border-emerald-100' : 'border-rose-100'}`}>
-              <div className="text-center space-y-4">
-                <div className={`w-20 h-20 mx-auto rounded-3xl flex items-center justify-center text-3xl ${retrievalFeedback.correct ? 'bg-emerald-50 text-emerald-500' : 'bg-rose-50 text-rose-500'}`}>
-                  {retrievalFeedback.correct ? <CheckCircle2 size={40} /> : <Zap size={40} />}
+            <div className={`bg-white w-full max-w-lg border-8 border-black shadow-game relative flex flex-col max-h-[90vh] transition-all duration-300 ${isFeedbackScaled ? 'scale-90 opacity-100' : 'scale-100 opacity-100'}`}>
+              {/* SCALE CONTROL (THE ADJUST BUTTON) */}
+              <div className="absolute top-2 left-6 z-20">
+                <button 
+                  onClick={() => setIsFeedbackScaled(!isFeedbackScaled)}
+                  className="bg-black text-white px-2 py-1 border-2 border-white font-game text-[8px] hover:bg-game-purple transition-colors flex items-center gap-2"
+                >
+                  <TrendingUp size={10} /> {isFeedbackScaled ? "ZOOM IN" : "ADJUST SCALE"}
+                </button>
+              </div>
+
+              {/* EVALUATION BADGE */}
+              <div className={`absolute top-10 right-10 z-20 px-6 py-2 border-4 border-black font-game text-[10px] shadow-game rotate-12 ${retrievalFeedback.correct ? 'bg-success text-white' : 'bg-game-pink text-white'}`}>
+                {retrievalFeedback.correct ? (retrievalFeedback.perfect ? 'S-PERFECT' : 'GOOD') : 'MISSED'}
+              </div>
+
+              {/* SCROLLABLE CONTENT AREA */}
+              <div className="overflow-y-auto p-8 lg:p-12 space-y-10 custom-scrollbar">
+                <div className="text-center space-y-6 pt-4">
+                  <div className={`w-24 h-24 mx-auto border-4 border-black shadow-game flex items-center justify-center text-4xl ${retrievalFeedback.correct ? 'bg-success/10 text-success' : 'bg-game-pink/10 text-game-pink'}`}>
+                    {retrievalFeedback.correct ? <Check size={44} strokeWidth={4} /> : <Zap size={44} strokeWidth={4} />}
+                  </div>
+                  <h2 className="text-2xl font-game text-black leading-tight">
+                    {retrievalFeedback.correct ? "SPOT ON MISSION!" : "RETRY MISSION"}
+                  </h2>
                 </div>
-                <h2 className="text-3xl font-black text-slate-900">{retrievalFeedback.correct ? "Spot On!" : "Not Quite"}</h2>
-                <div className="space-y-1">
-                  <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Semantic Evaluation</p>
-                  <p className={`text-xl font-bold ${retrievalFeedback.correct ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {retrievalFeedback.correct ? userRetrievalInput : (retrievalFeedback.suggestion || (retrievalDialogue[currentTurnIndex]?.gap || ''))}
-                  </p>
+
+                <div className="space-y-8">
+                  <div className="bg-slate-50 border-4 border-black p-8 space-y-3 relative group">
+                    <div className="text-[8px] font-game text-slate-400 uppercase">SEMANTIC PARSING</div>
+                    <p className={`text-xl font-pixel ${retrievalFeedback.correct ? 'text-success' : 'text-game-pink'}`}>
+                      {retrievalFeedback.correct ? userRetrievalInput : (retrievalFeedback.suggestion || (retrievalDialogue[currentTurnIndex]?.gap || ''))}
+                    </p>
+                    <div className="absolute top-2 right-2 opacity-10 group-hover:opacity-100 transition-opacity"><MessageSquare size={20} /></div>
+                  </div>
+
+                  <div className="bg-game-purple/5 border-4 border-dashed border-game-purple p-8 space-y-4">
+                    <div className="text-[10px] font-game text-game-purple flex items-center gap-3">
+                      <BookOpen size={16} /> LINGUISTIC INTEL
+                    </div>
+                    <p className="text-[13px] font-pixel text-slate-600 leading-relaxed italic">"{retrievalFeedback.explanation}"</p>
+                  </div>
+
+                  {retrievalFeedback.alternatives && retrievalFeedback.alternatives.length > 0 && (
+                    <div className="space-y-4">
+                      <div className="text-[10px] font-game text-slate-400 flex items-center gap-3">
+                        <Target size={16} /> ALTERNATIVE PATHS
+                      </div>
+                      <div className="flex flex-wrap gap-4">
+                        {retrievalFeedback.alternatives.map((alt: string, i: number) => (
+                          <span key={i} className="text-[10px] font-pixel text-slate-500 bg-slate-100 px-4 py-2 border-2 border-black">
+                            {alt}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div className="space-y-6">
-                <div className="bg-slate-50 p-6 rounded-3xl space-y-2">
-                  <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                    <BookOpen size={12} /> Contextual Explanation
-                  </div>
-                  <p className="text-sm text-slate-600 leading-relaxed italic">"{retrievalFeedback.explanation}"</p>
-                </div>
-
-                {retrievalFeedback.alternatives && retrievalFeedback.alternatives.length > 0 && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                      <Target size={12} /> Alternative Answers
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {retrievalFeedback.alternatives.map((alt: string, i: number) => (
-                        <span key={i} className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl">
-                          {alt}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              {/* ACTION FOOTER */}
+              <div className="p-8 border-t-4 border-black bg-white">
+                <button 
+                  onClick={() => {
+                    setUserRetrievalInput('');
+                    setRetrievalFeedback(null);
+                    if (currentTurnIndex < retrievalDialogue.length - 1) {
+                      setCurrentTurnIndex(prev => prev + 1);
+                      setStep('retrieval-practice');
+                    } else {
+                      const finalRetrievalScore = retrievalStats.total > 0 
+                        ? Math.round((retrievalStats.correct / retrievalStats.total) * 100) 
+                        : 100;
+                      setScore(finalRetrievalScore);
+                      setStep('results');
+                      updateStatsWithXP(50, true);
+                    }
+                  }}
+                  className={`w-full py-6 bg-black text-white border-4 border-black font-game text-sm shadow-game hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center justify-center gap-4`}
+                >
+                  COMMIT & CONTINUE <Play size={18} fill="currentColor" />
+                </button>
               </div>
-
-              <button 
-                onClick={() => {
-                  setUserRetrievalInput('');
-                  setRetrievalFeedback(null);
-                  if (currentTurnIndex < retrievalDialogue.length - 1) {
-                    setCurrentTurnIndex(prev => prev + 1);
-                    setStep('retrieval-practice');
-                  } else {
-                    const finalRetrievalScore = retrievalStats.total > 0 
-                      ? Math.round((retrievalStats.correct / retrievalStats.total) * 100) 
-                      : 100;
-                    setScore(finalRetrievalScore);
-                    setStep('results');
-                    // Add bonus for finishing
-                    setRetrievalStats(prev => ({ ...prev, xp: prev.xp + 50, streak: prev.streak + 1 }));
-                  }
-                }}
-                className={`w-full py-5 rounded-2xl font-black shadow-lg transition-all flex items-center justify-center gap-2 ${retrievalFeedback.correct ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
-              >
-                CONTINUE DIALOGUE <ArrowRight size={18} />
-              </button>
             </div>
           </motion.div>
         )}
