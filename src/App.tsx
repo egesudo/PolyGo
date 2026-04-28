@@ -269,7 +269,7 @@ export default function App() {
             <button onClick={() => navigate('home')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'home' ? 'text-primary' : 'text-slate-600'}`}>Home</button>
             <button onClick={() => navigate('browse')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'browse' ? 'text-primary' : 'text-slate-600'}`}>Tutors</button>
             <div className="h-4 w-px bg-slate-200 opacity-50 -mx-1"></div>
-            <button onClick={() => navigate('practice-tests')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'practice-tests' ? 'text-primary' : 'text-slate-600'}`}>Practice Tests</button>
+            <button onClick={() => navigate('practice-tests')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'practice-tests' ? 'text-primary' : 'text-slate-600'}`}>Practice Test & Conversation</button>
             <button onClick={() => navigate('vocabulary')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'vocabulary' ? 'text-primary' : 'text-slate-600'}`}>My Vocabulary</button>
             <div className="h-4 w-px bg-slate-200 opacity-50 -mx-1"></div>
             <button onClick={() => navigate('pricing')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'pricing' ? 'text-primary' : 'text-slate-600'}`}>Pricing</button>
@@ -320,7 +320,7 @@ export default function App() {
               <div className="px-4 py-6 flex flex-col gap-4">
                 <button onClick={() => navigate('home')} className="text-left text-lg font-semibold text-slate-900">Home</button>
                 <button onClick={() => navigate('browse')} className="text-left text-lg font-semibold text-slate-900">Browse Tutors</button>
-                <button onClick={() => navigate('practice-tests')} className="text-left text-lg font-semibold text-slate-900">Practice Tests</button>
+                <button onClick={() => navigate('practice-tests')} className="text-left text-lg font-semibold text-slate-900">Practice Test & Conversation</button>
                 {session && <button onClick={() => navigate('vocabulary')} className="text-left text-lg font-semibold text-slate-900">My Vocabulary</button>}
                 {session && <button onClick={() => navigate('dashboard')} className="text-left text-lg font-semibold text-slate-900">My Dashboard</button>}
                 {session ? (
@@ -383,7 +383,7 @@ export default function App() {
               <li><button onClick={() => navigate('pricing')} className="hover:text-white transition-colors">Membership Plans</button></li>
               <li><button onClick={() => navigate('packages')} className="hover:text-white transition-colors">Lesson Packages</button></li>
               <li><button onClick={() => navigate('gifts')} className="hover:text-white transition-colors">Gift Lessons</button></li>
-              <li><button onClick={() => navigate('practice-tests')} className="hover:text-white transition-colors">Practice Tests</button></li>
+              <li><button onClick={() => navigate('practice-tests')} className="hover:text-white transition-colors">Practice Test & Conversation</button></li>
               {session && <li><button onClick={() => navigate('vocabulary')} className="hover:text-white transition-colors">My Vocabulary</button></li>}
             </ul>
           </div>
@@ -743,7 +743,7 @@ function HomeView({ navigate, onBook, userState }: { navigate: (v: View) => void
                 <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                   <FileText size={24} />
                 </div>
-                <h4 className="text-xl font-bold text-slate-900 mb-2">Practice Tests</h4>
+                <h4 className="text-xl font-bold text-slate-900 mb-2">Practice Test & Conversation</h4>
                 <p className="text-sm text-slate-500">Direct language and job-specific assessments to validate your professional skills.</p>
               </div>
             </div>
@@ -2480,7 +2480,8 @@ function VocabularyView({ session, navigate }: { session: any, navigate: (v: Vie
 }
 
 function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: View) => void }) {
-  const [step, setStep] = useState<'landing' | 'selection' | 'interface' | 'results'>('landing');
+  const [step, setStep] = useState<'landing' | 'selection' | 'interface' | 'results' | 'retrieval-selection' | 'retrieval-scenarios' | 'retrieval-practice' | 'retrieval-feedback'>('landing');
+  const [mode, setMode] = useState<'tests' | 'retrieval'>('tests');
   const [selectedTest, setSelectedTest] = useState<any>(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState<any>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -2489,6 +2490,17 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
   const [timeLeft, setTimeLeft] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [dynamicQuestions, setDynamicQuestions] = useState<any[]>([]);
+  
+  // Retrieval states
+  const [retrievalConfig, setRetrievalConfig] = useState<{ language: string, level: string, context: string }>({ language: 'English', level: 'Intermediate', context: 'Daily Conversation' });
+  const [availableScenarios, setAvailableScenarios] = useState<any[]>([]);
+  const [activeScenario, setActiveScenario] = useState<any>(null);
+  const [retrievalDialogue, setRetrievalDialogue] = useState<any[]>([]);
+  const [currentTurnIndex, setCurrentTurnIndex] = useState(0);
+  const [userRetrievalInput, setUserRetrievalInput] = useState('');
+  const [retrievalFeedback, setRetrievalFeedback] = useState<any>(null);
+  const [retrievalStats, setRetrievalStats] = useState({ correct: 0, total: 0, xp: 0, streak: 0 });
+
   const timerRef = useRef<any>(null);
 
   const tests = [
@@ -2659,59 +2671,140 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
             className="space-y-12"
           >
             <div className="text-center space-y-4">
-              <h1 className="text-5xl font-black text-slate-900 tracking-tight">Language Assessment Center</h1>
+              <h1 className="text-5xl font-black text-slate-900 tracking-tight">Practice Test & Conversation</h1>
               <p className="text-slate-500 text-lg max-w-2xl mx-auto">
-                Validate your skills with our industry-standard practice tests. Choose a general language track or a job-specific professional assessment.
+                Validate your skills with our industry-standard tests and conversation practice. Choose a general language track or a job-specific professional assessment.
               </p>
             </div>
 
-            <div className="space-y-8">
-              <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-3">
-                <Globe className="text-primary" />
-                Direct Language Tests
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {tests.filter(t => t.category === 'Direct Language').map((test) => (
-                  <div key={test.id} role="button" tabIndex={0} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group" onClick={() => { setSelectedTest(test); setStep('selection'); }}>
-                    <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                      {test.icon}
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900 mb-2">{test.name}</h3>
-                    <p className="text-sm text-slate-500 mb-6">{test.desc}</p>
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); setSelectedTest(test); setStep('selection'); }}
-                      className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-primary transition-colors"
-                    >
-                      Start Test
-                    </button>
-                  </div>
-                ))}
+            {/* Mode Switcher */}
+            <div className="flex justify-center">
+              <div className="bg-slate-100 p-1.5 rounded-2xl flex items-center shadow-inner">
+                <button 
+                  onClick={() => setMode('tests')}
+                  className={`px-8 py-2.5 rounded-xl text-sm font-bold transition-all ${mode === 'tests' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                >
+                  Assessment Tests
+                </button>
+                <button 
+                  onClick={() => setMode('retrieval')}
+                  className={`px-8 py-2.5 rounded-xl text-sm font-bold transition-all ${mode === 'retrieval' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                >
+                  Retrieval Writing
+                </button>
               </div>
             </div>
 
-            <div className="space-y-8">
-              <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-3">
-                <Briefcase className="text-primary" />
-                Job-Specific Language Tests
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {tests.filter(t => t.category === 'Job-Specific').map((test) => (
-                  <div key={test.id} role="button" tabIndex={0} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group" onClick={() => { setSelectedTest(test); setStep('selection'); }}>
-                    <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                      {test.icon}
+            {mode === 'tests' ? (
+              <div className="space-y-16">
+                <div className="space-y-8">
+                  <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-3">
+                    <Globe className="text-primary" />
+                    Direct Language Tracks
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {tests.filter(t => t.category === 'Direct Language').map((test) => (
+                      <div key={test.id} role="button" tabIndex={0} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group" onClick={() => { setSelectedTest(test); setStep('selection'); }}>
+                        <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                          {test.icon}
+                        </div>
+                        <h3 className="text-xl font-bold text-slate-900 mb-2">{test.name}</h3>
+                        <p className="text-sm text-slate-500 mb-6">{test.desc}</p>
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); setSelectedTest(test); setStep('selection'); }}
+                          className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-primary transition-colors"
+                        >
+                          Start Test
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-8">
+                  <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-3">
+                    <Briefcase className="text-primary" />
+                    Job-Specific Professional Assessment
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {tests.filter(t => t.category === 'Job-Specific').map((test) => (
+                      <div key={test.id} role="button" tabIndex={0} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group" onClick={() => { setSelectedTest(test); setStep('selection'); }}>
+                        <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                          {test.icon}
+                        </div>
+                        <h3 className="text-xl font-bold text-slate-900 mb-2">{test.name}</h3>
+                        <p className="text-sm text-slate-500 mb-6">{test.desc}</p>
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); setSelectedTest(test); setStep('selection'); }}
+                          className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-primary transition-colors"
+                        >
+                          Start Test
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="max-w-4xl mx-auto space-y-8">
+                {/* Retrieval Writing Landing */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="bg-gradient-to-br from-indigo-600 to-violet-700 p-8 rounded-[40px] text-white space-y-6 shadow-xl shadow-indigo-200">
+                    <div className="w-16 h-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center">
+                      <Zap size={32} />
                     </div>
-                    <h3 className="text-xl font-bold text-slate-900 mb-2">{test.name}</h3>
-                    <p className="text-sm text-slate-500 mb-6">{test.desc}</p>
+                    <div className="space-y-2">
+                      <h2 className="text-3xl font-black">Retrieval Writing</h2>
+                      <p className="text-indigo-100 opacity-90 leading-relaxed">
+                        Boost your fluency through active recall. Practice by completing realistic conversations in any context.
+                      </p>
+                    </div>
+                    <ul className="space-y-3">
+                      {['Active Recall Practice', 'Dynamic Dialogue UI', 'AI Real-time Evaluation', 'Job-Specific Scenarios'].map(feat => (
+                        <li key={feat} className="flex items-center gap-3 text-sm font-bold">
+                          <CheckCircle2 size={18} className="text-white" />
+                          {feat}
+                        </li>
+                      ))}
+                    </ul>
                     <button 
-                      onClick={(e) => { e.stopPropagation(); setSelectedTest(test); setStep('selection'); }}
-                      className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-primary transition-colors"
+                      onClick={() => setStep('retrieval-selection')}
+                      className="w-full py-4 bg-white text-indigo-700 rounded-2xl font-black shadow-lg hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
                     >
-                      Start Test
+                      Enter Practice Module <ArrowRight size={20} />
                     </button>
                   </div>
-                ))}
+
+                  <div className="space-y-6">
+                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-6">
+                      <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center font-black text-xl">
+                        {retrievalStats.xp}
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold text-slate-400">Total XP Earned</div>
+                        <div className="font-black text-slate-900">Expert Linguist Level</div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-6">
+                      <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center font-black text-xl">
+                        {retrievalStats.streak}
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold text-slate-400">Current Streak</div>
+                        <div className="font-black text-slate-900">Keep it going!</div>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-50 p-6 rounded-3xl border border-dashed border-slate-200">
+                      <div className="text-sm font-bold text-slate-600 mb-2">Recommended for You</div>
+                      <p className="text-sm text-slate-500 mb-4">Complete a "Daily Conversation" in Spanish at Intermediate level.</p>
+                      <button className="text-xs font-black text-primary hover:underline">VIEW RECOMMENDATIONS</button>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
           </motion.div>
         )}
 
@@ -2879,14 +2972,14 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
               </div>
               
               <div className="space-y-2">
-                <h2 className="text-4xl font-black text-slate-900">Test Completed!</h2>
-                <p className="text-slate-500 font-medium">You've successfully finished the {selectedTest.name} assessment.</p>
+                <h2 className="text-4xl font-black text-slate-900">Great Job!</h2>
+                <p className="text-slate-500 font-medium">You've successfully finished the {selectedTest?.name || (retrievalConfig?.context || 'Retrieval')} session.</p>
               </div>
 
               <div className="grid grid-cols-2 gap-6">
                 <div className="bg-slate-50 p-8 rounded-3xl">
                   <div className="text-5xl font-black text-slate-900 mb-1">{score}%</div>
-                  <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">Final Score</div>
+                  <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">Accuracy Score</div>
                 </div>
                 <div className="bg-slate-50 p-8 rounded-3xl">
                   <div className="text-5xl font-black text-primary mb-1">
@@ -2904,23 +2997,484 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
 
               <div className="flex flex-col sm:flex-row gap-4">
                 <button 
-                  onClick={() => setStep('landing')}
+                  onClick={() => {
+                    setStep('landing');
+                    setRetrievalDialogue([]);
+                    setCurrentTurnIndex(0);
+                    setUserRetrievalInput('');
+                  }}
                   className="flex-1 py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-primary transition-all"
                 >
-                  Retake Test
+                  Back to Center
                 </button>
                 <button 
-                  onClick={() => navigate('browse')}
-                  className="flex-1 py-4 bg-white text-slate-900 border-2 border-slate-100 rounded-2xl font-black hover:bg-slate-50 transition-all"
+                  onClick={() => navigate('dashboard')}
+                  className="flex-1 py-4 bg-primary/10 text-primary rounded-2xl font-black hover:bg-primary/20 transition-all flex items-center justify-center gap-2"
                 >
-                  Explore Courses
+                  Go to Dashboard <ArrowRight size={18} />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {step === 'retrieval-selection' && (
+          <motion.div 
+            key="retrieval-selection"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="max-w-4xl mx-auto space-y-8"
+          >
+            <button onClick={() => setStep('landing')} className="flex items-center gap-2 text-sm font-bold text-slate-400 hover:text-primary transition-colors">
+              <ChevronLeft size={16} /> Back to Center
+            </button>
+            
+            <div className="bg-white p-12 rounded-[40px] border border-slate-100 shadow-sm space-y-12">
+              <div className="text-center space-y-2">
+                <h2 className="text-3xl font-black text-slate-900">Set Up Your Practice</h2>
+                <p className="text-slate-500">Choose your context and difficulty to sharpen your writing retrieval skills.</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div className="space-y-4">
+                  <label className="text-sm font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <Globe size={14} /> Language
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {['English', 'Spanish', 'French', 'German', 'Japanese', 'Arabic', 'Turkish', 'Italian', 'Mandarin', 'Portuguese'].map(lang => (
+                      <button 
+                        key={lang}
+                        onClick={() => setRetrievalConfig(prev => ({ ...prev, language: lang }))}
+                        className={`py-2 px-3 rounded-xl border text-left text-xs font-bold transition-all ${retrievalConfig.language === lang ? 'bg-primary/5 border-primary text-primary' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-200'}`}
+                      >
+                        {lang}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <label className="text-sm font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <TrendingUp size={14} /> Difficulty
+                  </label>
+                  <div className="grid grid-cols-1 gap-2">
+                    {['Beginner', 'Intermediate', 'Advanced'].map(level => (
+                      <button 
+                        key={level}
+                        onClick={() => setRetrievalConfig(prev => ({ ...prev, level: level }))}
+                        className={`py-3 px-4 rounded-xl border text-left font-bold transition-all ${retrievalConfig.level === level ? 'bg-primary/5 border-primary text-primary' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-200'}`}
+                      >
+                        {level}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <label className="text-sm font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <Target size={14} /> Context
+                  </label>
+                  <div className="grid grid-cols-1 gap-1.5 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                    {[
+                      'Daily Conversation', 
+                      'Job Interview Prep', 
+                      'Engineering Scrum Meeting', 
+                      'Medical Diagnosis Chat', 
+                      'Legal Client Consultation', 
+                      'Economic Data Analysis',
+                      'Technical IT Support',
+                      'Tourism & Hotel Check-in',
+                      'Creative Brief Review',
+                      'Business Negotiation',
+                      'Academic Lecture Discussion',
+                      'Emergency Response'
+                    ].map(ctx => (
+                      <button 
+                        key={ctx}
+                        onClick={() => setRetrievalConfig(prev => ({ ...prev, context: ctx }))}
+                        className={`py-2.5 px-4 rounded-xl border text-left text-xs font-bold transition-all ${retrievalConfig.context === ctx ? 'bg-primary/5 border-primary text-primary' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-200'}`}
+                      >
+                        {ctx}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <button 
+                onClick={async () => {
+                  setIsGenerating(true);
+                  try {
+                    const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
+                    const ai = new GoogleGenAI({ apiKey });
+                    const prompt = `Generate 4 realistic dialogue scenarios for learning ${retrievalConfig.language} at ${retrievalConfig.level} level in a ${retrievalConfig.context} context. Output JSON with a "scenarios" array, each having: id, title, description.`;
+                    
+                    const response = await ai.models.generateContent({
+                      model: "gemini-3-flash-preview",
+                      contents: prompt,
+                      config: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                          type: Type.OBJECT,
+                          properties: {
+                            scenarios: {
+                              type: Type.ARRAY,
+                              items: {
+                                type: Type.OBJECT,
+                                properties: {
+                                  id: { type: Type.STRING },
+                                  title: { type: Type.STRING },
+                                  description: { type: Type.STRING }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    });
+                    
+                    const data = JSON.parse(response.text || '{}');
+                    setAvailableScenarios(data.scenarios || []);
+                    setStep('retrieval-scenarios');
+                  } catch (err) {
+                    console.error("Failed to generate scenarios:", err);
+                  } finally {
+                    setIsGenerating(false);
+                  }
+                }}
+                disabled={isGenerating}
+                className="w-full py-5 bg-slate-900 text-white rounded-[20px] font-black shadow-lg hover:bg-primary transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+              >
+                {isGenerating ? <Zap className="animate-pulse" /> : <TrendingUp size={20} />}
+                {isGenerating ? "GENERATING SCENARIOS..." : "GENERATE SESSION SCENARIOS"}
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {step === 'retrieval-scenarios' && (
+          <motion.div 
+            key="retrieval-scenarios"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="max-w-4xl mx-auto space-y-8"
+          >
+            <button onClick={() => setStep('retrieval-selection')} className="flex items-center gap-2 text-sm font-bold text-slate-400 hover:text-primary transition-colors">
+              <ChevronLeft size={16} /> Back to Config
+            </button>
+
+            <div className="text-center space-y-2">
+              <h2 className="text-3xl font-black text-slate-900">Select Your Scenario</h2>
+              <p className="text-slate-500">Pick a scenario to start practicing active recall writing.</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {availableScenarios.map((scenario) => (
+                <button 
+                  key={scenario.id}
+                  onClick={async () => {
+                    setIsGenerating(true);
+                    setActiveScenario(scenario);
+                    try {
+                      const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
+                      const ai = new GoogleGenAI({ apiKey });
+                      const prompt = `Create a dialogue-based retrieval writing exercise for the scenario "${scenario.title}" (${scenario.description}). 
+                      Language: ${retrievalConfig.language}, Level: ${retrievalConfig.level}.
+                      The dialogue should have 6 turns. At least 3 turns must be "User" turns where there is a gap (represented as "______") for the user to fill.
+                      The turn object should have: speaker, text (with gap if practice turn), gap (the correct answer), hint, type (info or practice).
+                      Output JSON with "dialogue" array.`;
+                      
+                      const response = await ai.models.generateContent({
+                        model: "gemini-3-flash-preview",
+                        contents: prompt,
+                        config: {
+                          responseMimeType: "application/json",
+                          responseSchema: {
+                            type: Type.OBJECT,
+                            properties: {
+                              dialogue: {
+                                type: Type.ARRAY,
+                                items: {
+                                  type: Type.OBJECT,
+                                  properties: {
+                                    speaker: { type: Type.STRING },
+                                    text: { type: Type.STRING },
+                                    gap: { type: Type.STRING },
+                                    hint: { type: Type.STRING },
+                                    type: { type: Type.STRING }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      });
+                      const data = JSON.parse(response.text || '{}');
+                      setRetrievalDialogue(data.dialogue || []);
+                      setCurrentTurnIndex(0);
+                      setStep('retrieval-practice');
+                    } catch (err) {
+                      console.error("Failed to generate dialogue:", err);
+                    } finally {
+                      setIsGenerating(false);
+                    }
+                  }}
+                  className="bg-white p-8 rounded-[32px] border border-slate-100 text-left hover:border-primary hover:shadow-xl hover:shadow-indigo-50/50 transition-all flex flex-col group h-full"
+                >
+                  <div className="w-12 h-12 bg-slate-50 text-slate-400 group-hover:bg-primary group-hover:text-white rounded-2xl flex items-center justify-center mb-6 transition-all">
+                    <BookOpen size={20} />
+                  </div>
+                  <h3 className="text-xl font-bold text-slate-900 mb-2">{scenario.title}</h3>
+                  <p className="text-sm text-slate-500 mb-8 flex-grow">{scenario.description}</p>
+                  <div className="flex items-center justify-between mt-auto">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/5 px-2 py-1 rounded">START PRACTICE</span>
+                    <ArrowRight size={16} className="text-slate-300 group-hover:text-primary transition-colors" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {step === 'retrieval-practice' && (
+          <motion.div 
+            key="retrieval-practice"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="max-w-4xl mx-auto space-y-8"
+          >
+             {/* Practice Header */}
+             <div className="flex items-center justify-between bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+              <div className="flex items-center gap-4">
+                <div className="text-sm font-black text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg uppercase tracking-widest">
+                  Turn {currentTurnIndex + 1}/{retrievalDialogue.length}
+                </div>
+                <div className="text-sm font-bold text-slate-400">
+                  {activeScenario?.title} • {retrievalConfig.level}
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1.5 text-xs font-black text-rose-500 bg-rose-50 px-2 py-1 rounded-md">
+                  <Star size={12} fill="currentColor" /> {retrievalStats.xp} XP
+                </div>
+                <button onClick={() => setStep('landing')} className="text-slate-300 hover:text-rose-500 transition-colors">
+                  <X size={20} />
                 </button>
               </div>
             </div>
 
-            <button onClick={() => navigate('dashboard')} className="text-sm font-bold text-slate-400 hover:text-primary transition-colors">
-              View all results in Dashboard
-            </button>
+            {/* Chat/Dialogue Interface */}
+            <div className="bg-white rounded-[40px] border border-slate-100 shadow-sm overflow-hidden flex flex-col min-h-[500px]">
+              <div className="p-8 space-y-6 flex-grow overflow-y-auto">
+                {retrievalDialogue.slice(0, currentTurnIndex + 1).map((turn: any, i: number) => {
+                  const isUser = turn.speaker.toLowerCase() === 'user' || turn.speaker === 'You';
+                  const isCurrent = i === currentTurnIndex;
+                  const isPractice = turn.type === 'practice';
+
+                  return (
+                    <motion.div 
+                      key={i}
+                      initial={{ opacity: 0, x: isUser ? 20 : -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div className={`max-w-[80%] space-y-2`}>
+                        <div className={`text-[10px] font-black uppercase tracking-widest px-2 ${isUser ? 'text-right text-indigo-400' : 'text-slate-400'}`}>
+                          {turn.speaker}
+                        </div>
+                        <div className={`p-6 rounded-[24px] text-lg font-medium leading-relaxed ${isUser ? 'bg-indigo-600 text-white rounded-tr-none shadow-lg shadow-indigo-100' : 'bg-slate-100 text-slate-800 rounded-tl-none'}`}>
+                          {isCurrent && isPractice ? (
+                            <div className="space-y-4">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {turn.text.split('______').map((part: string, index: number, array: string[]) => (
+                                  <span key={index}>
+                                    {part}
+                                    {index < array.length - 1 && (
+                                      <input 
+                                        autoFocus
+                                        value={userRetrievalInput}
+                                        onChange={(e) => setUserRetrievalInput(e.target.value)}
+                                        className="inline-block min-w-[120px] bg-indigo-500/50 border-b-2 border-white focus:outline-none focus:bg-indigo-400/50 text-white px-2 py-0.5 rounded-sm placeholder:text-indigo-200"
+                                        placeholder="..."
+                                      />
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
+                              {turn.hint && (
+                                <div className="text-xs font-bold text-indigo-200 bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2">
+                                  <Zap size={12} /> {turn.hint}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span>{turn.text.replace('______', turn.userAnswer || turn.gap || '______')}</span>
+                          )}
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              {/* Action Bar */}
+              <div className="p-8 bg-slate-50 border-t border-slate-100">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex-grow">
+                    {retrievalDialogue[currentTurnIndex]?.type === 'practice' ? (
+                      <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">FILL IN THE GAPS TO CONTINUE DIALOGUE</p>
+                    ) : (
+                      <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">READ THE DIALOGUE TO CONTINUE</p>
+                    )}
+                  </div>
+                  <button 
+                    onClick={async () => {
+                      const currentTurn = retrievalDialogue[currentTurnIndex];
+                      
+                      if (currentTurn.type === 'practice') {
+                        if (!userRetrievalInput.trim()) return;
+                        
+                        setIsGenerating(true);
+                        try {
+                          const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
+                          const ai = new GoogleGenAI({ apiKey });
+                          const prompt = `Evaluate our language learning retrieval write.
+                          Context: "${activeScenario?.title}".
+                          Target Answer: "${currentTurn.gap}".
+                          User Answer: "${userRetrievalInput}".
+                          Check for semantic correctness and grammar. Allow small natural variations.
+                          Output JSON with: correct (boolean), suggestion (if incorrect), explanation (why this phrase works), alternatives (list of strings).`;
+                          
+                          const response = await ai.models.generateContent({
+                            model: "gemini-3-flash-preview",
+                            contents: prompt,
+                            config: {
+                              responseMimeType: "application/json",
+                              responseSchema: {
+                                type: Type.OBJECT,
+                                properties: {
+                                  correct: { type: Type.BOOLEAN },
+                                  suggestion: { type: Type.STRING },
+                                  explanation: { type: Type.STRING },
+                                  alternatives: { type: Type.ARRAY, items: { type: Type.STRING } }
+                                }
+                              }
+                            }
+                          });
+                          
+                          const feedback = JSON.parse(response.text || '{}');
+                          setRetrievalFeedback(feedback);
+                          
+                          // Store user answer in turn object
+                          const updatedDialogue = [...retrievalDialogue];
+                          updatedDialogue[currentTurnIndex].userAnswer = userRetrievalInput;
+                          setRetrievalDialogue(updatedDialogue);
+                          
+                          setStep('retrieval-feedback');
+                          setRetrievalStats(prev => ({ 
+                            ...prev, 
+                            total: prev.total + 1,
+                            correct: feedback.correct ? prev.correct + 1 : prev.correct,
+                            xp: feedback.correct ? prev.xp + 25 : prev.xp 
+                          }));
+                        } catch (err) {
+                          console.error("Feedback failed:", err);
+                        } finally {
+                          setIsGenerating(false);
+                        }
+                      } else {
+                        // Just move to next turn
+                        if (currentTurnIndex < retrievalDialogue.length - 1) {
+                          setCurrentTurnIndex(prev => prev + 1);
+                        } else {
+                          // End of dialogue
+                          const finalRetrievalScore = retrievalStats.total > 0 
+                            ? Math.round((retrievalStats.correct / retrievalStats.total) * 100) 
+                            : 100;
+                          setScore(finalRetrievalScore);
+                          setStep('results');
+                        }
+                      }
+                    }}
+                    disabled={isGenerating}
+                    className="px-8 py-4 bg-slate-900 text-white rounded-2xl font-black shadow-lg hover:bg-primary transition-all flex items-center justify-center gap-2 min-w-[200px]"
+                  >
+                    {isGenerating ? "EVALUATING..." : (retrievalDialogue[currentTurnIndex]?.type === 'practice' ? "CHECK ANSWER" : "NEXT TURN")}
+                    {isGenerating ? <Zap className="animate-pulse" size={18} /> : <ArrowRight size={18} />}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {step === 'retrieval-feedback' && (
+          <motion.div 
+            key="retrieval-feedback"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
+          >
+            <div className={`bg-white w-full max-w-lg rounded-[48px] p-10 border shadow-2xl space-y-8 ${retrievalFeedback.correct ? 'border-emerald-100' : 'border-rose-100'}`}>
+              <div className="text-center space-y-4">
+                <div className={`w-20 h-20 mx-auto rounded-3xl flex items-center justify-center text-3xl ${retrievalFeedback.correct ? 'bg-emerald-50 text-emerald-500' : 'bg-rose-50 text-rose-500'}`}>
+                  {retrievalFeedback.correct ? <CheckCircle2 size={40} /> : <Zap size={40} />}
+                </div>
+                <h2 className="text-3xl font-black text-slate-900">{retrievalFeedback.correct ? "Spot On!" : "Not Quite"}</h2>
+                <div className="space-y-1">
+                  <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Semantic Evaluation</p>
+                  <p className={`text-xl font-bold ${retrievalFeedback.correct ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {retrievalFeedback.correct ? userRetrievalInput : (retrievalFeedback.suggestion || (retrievalDialogue[currentTurnIndex]?.gap || ''))}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div className="bg-slate-50 p-6 rounded-3xl space-y-2">
+                  <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                    <BookOpen size={12} /> Contextual Explanation
+                  </div>
+                  <p className="text-sm text-slate-600 leading-relaxed italic">"{retrievalFeedback.explanation}"</p>
+                </div>
+
+                {retrievalFeedback.alternatives && retrievalFeedback.alternatives.length > 0 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                      <Target size={12} /> Alternative Answers
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {retrievalFeedback.alternatives.map((alt: string, i: number) => (
+                        <span key={i} className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl">
+                          {alt}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <button 
+                onClick={() => {
+                  setUserRetrievalInput('');
+                  setRetrievalFeedback(null);
+                  if (currentTurnIndex < retrievalDialogue.length - 1) {
+                    setCurrentTurnIndex(prev => prev + 1);
+                    setStep('retrieval-practice');
+                  } else {
+                    const finalRetrievalScore = retrievalStats.total > 0 
+                      ? Math.round((retrievalStats.correct / retrievalStats.total) * 100) 
+                      : 100;
+                    setScore(finalRetrievalScore);
+                    setStep('results');
+                    // Add bonus for finishing
+                    setRetrievalStats(prev => ({ ...prev, xp: prev.xp + 50, streak: prev.streak + 1 }));
+                  }
+                }}
+                className={`w-full py-5 rounded-2xl font-black shadow-lg transition-all flex items-center justify-center gap-2 ${retrievalFeedback.correct ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
+              >
+                CONTINUE DIALOGUE <ArrowRight size={18} />
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
