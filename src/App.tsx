@@ -183,14 +183,28 @@ export default function App() {
     window.addEventListener('scroll', handleScroll);
 
     // Initial session check
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setIsAuthChecking(false);
-    });
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        setSession(session);
+        setIsAuthChecking(false);
+      })
+      .catch((err) => {
+        console.warn("Auth session error (ignoring refresh failure):", err.message);
+        setIsAuthChecking(false);
+      });
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_OUT') {
+        setSession(null);
+        // Clear potential stale refresh tokens from local storage manually if needed
+        localStorage.removeItem('supabase.auth.token');
+      } else if (event === 'TOKEN_REFRESHED') {
+        console.log("Token refreshed successfully");
+        setSession(session);
+      } else {
+        setSession(session);
+      }
     });
 
     return () => {
@@ -3488,22 +3502,26 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                 <div className="flex flex-col md:flex-row gap-8 items-center pt-8 border-t-2 border-black/5">
                     <div className="flex-1 space-y-2">
                        <div className="text-[8px] font-game text-slate-400 italic font-bold uppercase">
-                         CURRENT RANK: {retrievalStats.level < 5 ? 'NOVICE' : retrievalStats.level < 15 ? 'VETERAN' : 'ELITE'}
+                         CURRENT RANK: {retrievalStats.level < 5 ? 'NOVICE' : retrievalStats.level < 10 ? 'VETERAN' : 'ELITE'}
                        </div>
                        <div className="text-[10px] font-game text-black uppercase">
-                         {retrievalStats.level >= 5 ? 'NEW LEVELS UNLOCKED! CHOOSE YOUR DIFFICULTY.' : 'REACH LEVEL 5 TO UNLOCK INTERMEDIATE MISSIONS.'}
+                         {retrievalStats.level >= 5 ? 'NEW LEVELS UNLOCKED! CHOOSE YOUR DIFFICULTY.' : `REACH LEVEL 5 TO UNLOCK INTERMEDIATE MISSIONS (CURRENT LVL: ${retrievalStats.level}).`}
                        </div>
                     </div>
                     {retrievalStats.level >= 5 && (
                       <div className="flex gap-4">
                         {['Beginner', 'Intermediate', 'Advanced'].map(lvl => {
                           const isLocked = lvl === 'Intermediate' ? retrievalStats.level < 5 : lvl === 'Advanced' ? retrievalStats.level < 10 : false;
-                          if (isLocked) return null;
+                          if (isLocked) return (
+                            <div key={lvl} className="px-4 py-2 border-2 border-slate-200 text-slate-300 font-game text-[8px] cursor-not-allowed flex items-center gap-2">
+                              <ShieldCheck size={10} /> {lvl}
+                            </div>
+                          );
                           return (
                             <button 
                               key={lvl}
                               onClick={() => setRetrievalConfig(prev => ({ ...prev, level: lvl }))}
-                              className={`px-4 py-2 border-2 border-black font-game text-[8px] transition-all ${retrievalConfig.level === lvl ? 'bg-black text-white' : 'bg-white text-black hover:bg-slate-50'}`}
+                              className={`px-4 py-2 border-2 border-black font-game text-[8px] transition-all ${retrievalConfig.level === lvl ? 'bg-black text-white shadow-game' : 'bg-white text-black hover:bg-slate-50'}`}
                             >
                               {lvl}
                             </button>
