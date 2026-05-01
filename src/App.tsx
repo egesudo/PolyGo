@@ -52,8 +52,11 @@ import { TUTORS, COURSES, LANGUAGES, Tutor, Course } from './data';
 import PolyCompanion from './components/PolyCompanion';
 import CookieConsent from './components/CookieConsent';
 import LegalModal from './components/LegalModals';
+import { AboutView, ContactView, SecuritySection } from './components/LegalViews';
 
-type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary' | 'pricing' | 'packages' | 'gifts';
+import { LEGAL_CONTENT } from './data/legal';
+
+type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary' | 'pricing' | 'packages' | 'gifts' | 'about' | 'contact';
 
 // --- BUSINESS CONFIGURATION ---
 const PLANS = [
@@ -440,6 +443,8 @@ export default function App() {
           {view === 'pricing' && <PricingView navigate={navigate} userState={userState} />}
           {view === 'packages' && <PackagesView navigate={navigate} />}
           {view === 'gifts' && <GiftsView navigate={navigate} />}
+          {view === 'about' && <AboutView />}
+          {view === 'contact' && <ContactView />}
         </AnimatePresence>
       </main>
 
@@ -469,9 +474,15 @@ export default function App() {
             <div className="mb-8">
               <Logo light={true} horizontal={true} />
             </div>
-            <p className="text-slate-400 text-sm leading-relaxed mb-6">
-              Empowering professionals to break language barriers and excel in their global careers through industry-specific learning.
-            </p>
+            <div className="space-y-4 text-slate-400 text-sm leading-relaxed mb-6">
+              <p className="font-bold text-white">{LEGAL_CONTENT.footer.platform}</p>
+              <p>{LEGAL_CONTENT.footer.org}</p>
+              <p>{LEGAL_CONTENT.footer.location}</p>
+              <p className="text-primary font-bold">{LEGAL_CONTENT.footer.email}</p>
+              <p className="text-xs italic border-l-2 border-slate-700 pl-3">
+                {LEGAL_CONTENT.footer.trustBadge}
+              </p>
+            </div>
             <div className="flex gap-4">
               {/* Social icons placeholder */}
               <button className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary transition-colors"><Globe size={16} /></button>
@@ -494,10 +505,10 @@ export default function App() {
           <div>
             <h4 className="font-bold mb-6">Company</h4>
             <ul className="space-y-4 text-slate-400 text-sm">
-              <li><button className="hover:text-white transition-colors">About Us</button></li>
+              <li><button onClick={() => navigate('about')} className="hover:text-white transition-colors">About Us</button></li>
               <li><button className="hover:text-white transition-colors">Careers</button></li>
               <li><button className="hover:text-white transition-colors">Press</button></li>
-              <li><button className="hover:text-white transition-colors">Contact</button></li>
+              <li><button onClick={() => navigate('contact')} className="hover:text-white transition-colors">Contact</button></li>
             </ul>
           </div>
 
@@ -791,6 +802,8 @@ function HomeView({ navigate, onBook, userState }: { navigate: (v: View) => void
           </div>
         </div>
       </section>
+
+      <SecuritySection />
 
       {/* Language Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">

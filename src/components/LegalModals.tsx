@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Shield, Scale, FileText } from 'lucide-react';
+import { LEGAL_CONTENT } from '../data/legal';
 
 interface LegalModalProps {
   isOpen: boolean;
@@ -14,47 +15,37 @@ const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, type }) => {
       title: "Terms of Service",
       icon: <Scale className="text-indigo-600" />,
       text: (
-        <div className="space-y-4 text-slate-600 text-sm leading-relaxed">
+        <div className="space-y-6 text-slate-600 text-sm leading-relaxed">
           <section>
-            <h4 className="font-bold text-slate-900 uppercase text-xs mb-2">1. Acceptance of Terms</h4>
-            <p>By accessing Polyglot, you agree to be bound by these terms. If you do not agree, please do not use our services.</p>
+            <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 border-l-4 border-indigo-500 pl-3">1. Acceptance of Terms</h4>
+            <p>By accessing PolyGo, you agree to be bound by these terms. This platform is an educational project by students of Istanbul Okan University. Use is permitted for learning and research purposes.</p>
           </section>
           <section>
-            <h4 className="font-bold text-slate-900 uppercase text-xs mb-2">2. User Accounts</h4>
-            <p>You are responsible for maintaining the confidentiality of your account and password. You must be at least 13 years old to use this service.</p>
+            <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 border-l-4 border-indigo-500 pl-3">2. User Accounts</h4>
+            <p>Users are responsible for maintaining the security of their accounts. Since we leverage AI for learning, responses are generated in real-time and should be used with academic discretion.</p>
           </section>
           <section>
-            <h4 className="font-bold text-slate-900 uppercase text-xs mb-2">3. Intellectual Property</h4>
-            <p>All curriculum, mascot designs (Poly), and platform code are the exclusive property of Polyglot. Users may not replicate or redistribute these materials without express permission.</p>
+            <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 border-l-4 border-indigo-500 pl-3">3. Intellectual Property</h4>
+            <p>The PolyGo name, branding, and the Poly AI Companion mascot are intellectual property of the project team at Istanbul Okan University. AI-generated content during practice sessions is provided for personal learning use.</p>
           </section>
           <section>
-            <h4 className="font-bold text-slate-900 uppercase text-xs mb-2">4. Termination</h4>
-            <p>We reserve the right to suspend or terminate accounts that violate our community guidelines or engage in fraudulent activity.</p>
+            <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 border-l-4 border-indigo-500 pl-3">4. Limitation of Liability</h4>
+            <p>As an academic startup project, PolyGo is provided "as is". While we strive for excellence, we are not liable for any interruptions or AI inaccuracies during your learning journey.</p>
           </section>
         </div>
       )
     },
     privacy: {
-      title: "Privacy Policy",
+      title: LEGAL_CONTENT.privacyPolicy.title,
       icon: <Shield className="text-emerald-600" />,
       text: (
-        <div className="space-y-4 text-slate-600 text-sm leading-relaxed">
-          <section>
-            <h4 className="font-bold text-slate-900 uppercase text-xs mb-2">1. Data Collection</h4>
-            <p>We collect minimal personal data required for account management: email address, username, and learning progress statistics.</p>
-          </section>
-          <section>
-            <h4 className="font-bold text-slate-900 uppercase text-xs mb-2">2. Cookie Usage</h4>
-            <p>We use essential cookies for authentication and optional analytics cookies to improve our curriculum recommendations.</p>
-          </section>
-          <section>
-            <h4 className="font-bold text-slate-900 uppercase text-xs mb-2">3. Third-Party Sharing</h4>
-            <p>We do not sell your personal data. We use Supabase for secure authentication and Stripe for payment processing.</p>
-          </section>
-          <section>
-            <h4 className="font-bold text-slate-900 uppercase text-xs mb-2">4. Your Rights</h4>
-            <p>Under GDPR, you have the right to access, rectify, or delete your personal data. Contact our support team for any data requests.</p>
-          </section>
+        <div className="space-y-6 text-slate-600 text-sm leading-relaxed">
+          {LEGAL_CONTENT.privacyPolicy.sections.map((section, idx) => (
+            <section key={idx}>
+              <h4 className="font-bold text-slate-900 uppercase text-xs mb-3 border-l-4 border-emerald-500 pl-3">{section.heading}</h4>
+              <div className="whitespace-pre-line">{section.content}</div>
+            </section>
+          ))}
         </div>
       )
     }
