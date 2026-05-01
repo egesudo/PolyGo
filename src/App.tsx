@@ -45,8 +45,13 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { GoogleGenAI, Type } from "@google/genai";
+import { validateEmail, validatePassword } from './lib/validation';
+import { guards } from './services/rateLimiter';
 import { supabase, signInWithGoogle } from './supabaseClient';
 import { TUTORS, COURSES, LANGUAGES, Tutor, Course } from './data';
+import PolyCompanion from './components/PolyCompanion';
+import CookieConsent from './components/CookieConsent';
+import LegalModal from './components/LegalModals';
 
 type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary' | 'pricing' | 'packages' | 'gifts';
 
@@ -169,6 +174,41 @@ export default function App() {
   const [session, setSession] = useState<any>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [showCampaign, setShowCampaign] = useState(true);
+  const [isAiProcessing, setIsAiProcessing] = useState(false);
+  const [isPolyCelebrating, setIsPolyCelebrating] = useState(false);
+  const [polyStatus, setPolyStatus] = useState<'idle' | 'correct' | 'wrong' | 'levelUp'>('idle');
+  const [legalModal, setLegalModal] = useState<{ isOpen: boolean, type: 'tos' | 'privacy' }>({ isOpen: false, type: 'tos' });
+
+  // Global Retrieval/Level Stats (Lifted for Poly Companion)
+  const [retrievalStats, setRetrievalStats] = useState({ 
+    correct: 0, 
+    total: 0, 
+    xp: 240, 
+    streak: 3,
+    level: 2
+  });
+
+  const xpPerLevel = 500;
+  
+  const updateStatsWithXP = (xpGain: number, missionComplete: boolean = false) => {
+    setRetrievalStats(prev => {
+      const newXP = prev.xp + xpGain;
+      const newLevel = Math.floor(newXP / xpPerLevel) + 1;
+      const leveledUp = newLevel > prev.level;
+      
+      if (leveledUp || (missionComplete && xpGain > 0)) {
+        setIsPolyCelebrating(true);
+        setTimeout(() => setIsPolyCelebrating(false), 5000);
+      }
+
+      return {
+        ...prev,
+        xp: newXP,
+        level: newLevel,
+        streak: missionComplete ? prev.streak + 1 : prev.streak
+      };
+    });
+  };
   
   // Mock user usage state (would be from DB in real app)
   const [userState, setUserState] = useState({
@@ -376,13 +416,51 @@ export default function App() {
           {view === 'browse' && <BrowseView onBook={handleBook} />}
           {view === 'auth' && <AuthView navigate={navigate} />}
           {view === 'dashboard' && <DashboardView session={session} navigate={navigate} userState={userState} setUserState={setUserState} />}
-          {view === 'practice-tests' && <PracticeTestsView session={session} navigate={navigate} />}
-          {view === 'vocabulary' && <VocabularyView session={session} navigate={navigate} />}
+          {view === 'practice-tests' && (
+            <PracticeTestsView 
+              session={session} 
+              navigate={navigate} 
+              retrievalStats={retrievalStats}
+              setRetrievalStats={setRetrievalStats}
+              updateStatsWithXP={updateStatsWithXP}
+              setIsAiProcessing={setIsAiProcessing}
+              setPolyStatus={setPolyStatus}
+              view={view}
+              isAiProcessing={isAiProcessing}
+              polyStatus={polyStatus}
+            />
+          )}
+          {view === 'vocabulary' && (
+            <VocabularyView 
+              session={session} 
+              navigate={navigate} 
+              setIsAiProcessing={setIsAiProcessing} 
+            />
+          )}
           {view === 'pricing' && <PricingView navigate={navigate} userState={userState} />}
           {view === 'packages' && <PackagesView navigate={navigate} />}
           {view === 'gifts' && <GiftsView navigate={navigate} />}
         </AnimatePresence>
       </main>
+
+      {view !== 'practice-tests' && (
+        <PolyCompanion 
+          view={view} 
+          level={retrievalStats.level} 
+          xp={retrievalStats.xp} 
+          isGenerating={isAiProcessing} 
+          celebrating={isPolyCelebrating}
+          status={polyStatus}
+        />
+      )}
+
+      <CookieConsent />
+
+      <LegalModal 
+        isOpen={legalModal.isOpen} 
+        type={legalModal.type} 
+        onClose={() => setLegalModal(prev => ({ ...prev, isOpen: false }))} 
+      />
 
       {/* Footer */}
       <footer className="bg-slate-900 text-white py-16">
@@ -427,9 +505,9 @@ export default function App() {
             <h4 className="font-bold mb-6">Support</h4>
             <ul className="space-y-4 text-slate-400 text-sm">
               <li><button className="hover:text-white transition-colors">Help Center</button></li>
-              <li><button className="hover:text-white transition-colors">Terms of Service</button></li>
-              <li><button className="hover:text-white transition-colors">Privacy Policy</button></li>
-              <li><button className="hover:text-white transition-colors">Cookie Settings</button></li>
+              <li><button onClick={() => setLegalModal({ isOpen: true, type: 'tos' })} className="hover:text-white transition-colors">Terms of Service</button></li>
+              <li><button onClick={() => setLegalModal({ isOpen: true, type: 'privacy' })} className="hover:text-white transition-colors">Privacy Policy</button></li>
+              <li><button onClick={() => window.dispatchEvent(new CustomEvent('openCookieSettings'))} className="hover:text-white transition-colors">Cookie Settings</button></li>
             </ul>
           </div>
         </div>
@@ -1589,6 +1667,26 @@ function AuthView({ navigate }: { navigate: (v: View) => void }) {
     setLoading(true);
 
     try {
+      // 1. Rate Limiting Check (Client Side Guard)
+      const rateLimitResult = mode === 'signup' 
+        ? await guards.signup('client-ip') // In reality, server detects IP
+        : await guards.login('client-ip');
+      
+      if (!rateLimitResult.success) {
+        throw new Error(`Too many attempts. Please try again later.`);
+      }
+
+      // 2. Input Validation
+      if (!validateEmail(email)) {
+        throw new Error("Please enter a valid email address.");
+      }
+
+      const passwordValidation = validatePassword(password);
+      if (!passwordValidation.isValid) {
+        throw new Error(passwordValidation.errors[0]);
+      }
+
+      // 3. Supabase Auth
       if (mode === 'signup') {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
@@ -2131,7 +2229,7 @@ function GiftsView({ navigate }: { navigate: (v: View) => void }) {
   );
 }
 
-function VocabularyView({ session, navigate }: { session: any, navigate: (v: View) => void }) {
+function VocabularyView({ session, navigate, setIsAiProcessing }: { session: any, navigate: (v: View) => void, setIsAiProcessing: (v: boolean) => void }) {
   const user = session?.user;
   const [words, setWords] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -2140,6 +2238,11 @@ function VocabularyView({ session, navigate }: { session: any, navigate: (v: Vie
   const [selectedWordIds, setSelectedWordIds] = useState<string[]>([]);
   const [difficulty, setDifficulty] = useState('Intermediate');
   const [isGenerating, setIsGenerating] = useState(false);
+
+  const setGenerating = (v: boolean) => {
+    setIsGenerating(v);
+    setIsAiProcessing(v);
+  };
   const [readingText, setReadingText] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [savedReadings, setSavedReadings] = useState<any[]>([]);
@@ -2275,7 +2378,7 @@ function VocabularyView({ session, navigate }: { session: any, navigate: (v: Vie
       return;
     }
 
-    setIsGenerating(true);
+    setGenerating(true);
     setReadingText(null);
 
     const selectedWords = words.filter(w => selectedWordIds.includes(w.id)).map(w => w.word);
@@ -2324,7 +2427,7 @@ function VocabularyView({ session, navigate }: { session: any, navigate: (v: Vie
       console.error("AI Generation failed:", err);
       alert("Failed to generate reading text. Please try again.");
     } finally {
-      setIsGenerating(false);
+      setGenerating(false);
     }
   };
 
@@ -2681,7 +2784,29 @@ function VocabularyView({ session, navigate }: { session: any, navigate: (v: Vie
 }
 
 
-function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: View) => void }) {
+function PracticeTestsView({ 
+  session, 
+  navigate, 
+  retrievalStats, 
+  setRetrievalStats, 
+  updateStatsWithXP, 
+  setIsAiProcessing,
+  setPolyStatus,
+  view,
+  isAiProcessing,
+  polyStatus
+}: { 
+  session: any, 
+  navigate: (v: View) => void, 
+  retrievalStats: any, 
+  setRetrievalStats: any, 
+  updateStatsWithXP: any,
+  setIsAiProcessing: (v: boolean) => void,
+  setPolyStatus: (s: 'idle' | 'correct' | 'wrong' | 'levelUp') => void,
+  view: string,
+  isAiProcessing: boolean,
+  polyStatus: 'idle' | 'correct' | 'wrong' | 'levelUp'
+}) {
   const [step, setStep] = useState<'landing' | 'selection' | 'interface' | 'results' | 'retrieval-selection' | 'retrieval-scenarios' | 'retrieval-practice' | 'retrieval-feedback' | 'retrieval-path' | 'retrieval-role'>('landing');
   const [mode, setMode] = useState<'tests' | 'retrieval'>('tests');
   const [selectedTest, setSelectedTest] = useState<any>(null);
@@ -2693,6 +2818,11 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
   const [isGenerating, setIsGenerating] = useState(false);
   const [dynamicQuestions, setDynamicQuestions] = useState<any[]>([]);
   const [isFeedbackScaled, setIsFeedbackScaled] = useState(false);
+
+  const setGenerating = (v: boolean) => {
+    setIsGenerating(v);
+    setIsAiProcessing(v);
+  };
   
   // Retrieval states
   const [retrievalConfig, setRetrievalConfig] = useState<{ 
@@ -2714,31 +2844,9 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
   const [currentTurnIndex, setCurrentTurnIndex] = useState(0);
   const [userRetrievalInput, setUserRetrievalInput] = useState('');
   const [retrievalFeedback, setRetrievalFeedback] = useState<any>(null);
-  const [retrievalStats, setRetrievalStats] = useState({ 
-    correct: 0, 
-    total: 0, 
-    xp: 240, // Mock initial XP for better visual
-    streak: 3,
-    level: 2
-  });
 
   const xpPerLevel = 500;
   const progressPercent = ((retrievalStats.xp % xpPerLevel) / xpPerLevel) * 100;
-  
-  const updateStatsWithXP = (xpGain: number, missionComplete: boolean = false) => {
-    setRetrievalStats(prev => {
-      const newXP = prev.xp + xpGain;
-      const newLevel = Math.floor(newXP / xpPerLevel) + 1;
-      const leveledUp = newLevel > prev.level;
-      
-      return {
-        ...prev,
-        xp: newXP,
-        level: newLevel,
-        streak: missionComplete ? prev.streak + 1 : prev.streak
-      };
-    });
-  };
 
   const submitRetrievalTurn = async () => {
     const currentTurn = retrievalDialogue[currentTurnIndex];
@@ -2746,7 +2854,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
     if (currentTurn.type === 'practice') {
       if (!userRetrievalInput.trim()) return;
       
-      setIsGenerating(true);
+      setGenerating(true);
       try {
         const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
         const ai = new GoogleGenAI({ apiKey });
@@ -2772,15 +2880,22 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
         setRetrievalDialogue(updatedDialogue);
         
         setStep('retrieval-feedback');
-        const xpEarned = feedback.perfect ? 20 : feedback.correct ? 10 : 0;
+        const xpEarned = feedback.perfect ? 100 : feedback.correct ? 50 : 0;
         
-        // Use the helper to update XP and Level
-        updateStatsWithXP(xpEarned);
+        // Trigger Poly Animation
+        if (feedback.correct) {
+          setPolyStatus('correct');
+        } else {
+          setPolyStatus('wrong');
+        }
+        setTimeout(() => setPolyStatus('idle'), 3000);
+        
+        // Removed XP awarding as per user request for practice tests
         
       } catch (err) {
         console.error("Feedback failed:", err);
       } finally {
-        setIsGenerating(false);
+        setGenerating(false);
       }
     } else {
       if (currentTurnIndex < retrievalDialogue.length - 1) {
@@ -3010,30 +3125,32 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
               </div>
             ) : (
               <div className="max-w-6xl mx-auto space-y-12">
-                {/* GAME HUD OVERVIEW */}
+                {/* MISSION HUD OVERVIEW */}
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                   <div className="bg-game-purple p-8 border-4 border-black shadow-game relative group overflow-hidden">
-                    <div className="absolute top-0 right-0 p-2 opacity-20"><Zap size={48} /></div>
+                    <div className="absolute top-0 right-0 p-2 opacity-20"><Target size={48} /></div>
                     <div className="space-y-2 relative z-10">
-                      <div className="text-[10px] font-game text-white/60">PLAYER LEVEL</div>
-                      <div className="text-4xl font-game text-white">{retrievalStats.level.toString().padStart(2, '0')}</div>
+                      <div className="text-[10px] font-game text-white/60">AVG ACCURACY</div>
+                      <div className="text-4xl font-game text-white">
+                        {retrievalStats.total > 0 ? Math.round((retrievalStats.correct / retrievalStats.total) * 100) : 0}%
+                      </div>
                       <div className="w-full h-3 bg-black/40 border-2 border-white/20">
                         <motion.div 
                           initial={{ width: 0 }}
-                          animate={{ width: `${progressPercent}%` }}
+                          animate={{ width: `${retrievalStats.total > 0 ? (retrievalStats.correct / retrievalStats.total) * 100 : 0}%` }}
                           className="h-full bg-game-yellow"
                         />
                       </div>
-                      <div className="text-[8px] font-game text-white/40">{retrievalStats.xp} / {(retrievalStats.level) * xpPerLevel} XP</div>
+                      <div className="text-[8px] font-game text-white/40">{retrievalStats.correct} / {retrievalStats.total} CORRECT ANSWERS</div>
                     </div>
                   </div>
 
                   <div className="bg-game-pink p-8 border-4 border-black shadow-game flex items-center justify-between">
                     <div className="space-y-1">
-                      <div className="text-[10px] font-game text-white/60">XP BALANCE</div>
-                      <div className="text-3xl font-game text-white">{retrievalStats.xp}</div>
+                      <div className="text-[10px] font-game text-white/60">TOTAL MISSIONS</div>
+                      <div className="text-3xl font-game text-white">{Math.floor(retrievalStats.total / 5)}</div>
                     </div>
-                    <Star fill="#FDE047" className="text-game-yellow" size={32} />
+                    <CheckCircle2 className="text-white" size={32} />
                   </div>
 
                   <div className="bg-white p-8 border-4 border-black shadow-game flex items-center justify-between">
@@ -3061,7 +3178,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                         <h2 className="text-4xl font-game text-black leading-tight">THE PRACTICE HUB</h2>
                         <p className="text-slate-500 font-pixel leading-relaxed">
                           EMBARK ON MISSIONS. FILL THE GAPS. <br />
-                          WIN XP. LEVEL UP YOUR CAREER VOICEOVER.
+                          MASTER YOUR CAREER VOICEOVER.
                         </p>
                       </div>
 
@@ -3087,17 +3204,19 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
 
                     <div className="relative flex justify-center">
                       {/* Character Preview */}
-                      <div className="w-64 h-64 bg-game-purple/10 border-4 border-black border-dashed rounded-full flex items-center justify-center">
-                        <motion.div 
-                          animate={{ y: [0, -10, 0] }}
-                          transition={{ duration: 2, repeat: Infinity }}
-                          className="w-48 h-48 bg-white border-4 border-black shadow-game flex items-center justify-center"
-                        >
-                          <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=Poly" alt="character" className="w-full h-full p-6" />
-                        </motion.div>
+                      <div className="w-64 h-64 bg-game-purple/10 border-4 border-black border-dashed rounded-full flex items-center justify-center overflow-visible">
+                        <PolyCompanion 
+                          view={view} 
+                          level={retrievalStats.level} 
+                          xp={retrievalStats.xp} 
+                          isGenerating={isAiProcessing} 
+                          status={polyStatus}
+                          scale={1.8}
+                          position="relative"
+                        />
                       </div>
-                      <div className="absolute -bottom-4 bg-white border-4 border-black px-6 py-2 font-game text-xs shadow-game">
-                        PLAYER_ONE
+                      <div className="absolute -bottom-4 bg-white border-4 border-black px-6 py-2 font-game text-xs shadow-game uppercase">
+                        EGE KAYA
                       </div>
                     </div>
                   </div>
@@ -3268,7 +3387,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
             <div className="bg-white border-4 border-black shadow-game overflow-hidden">
                <div className="bg-game-purple p-8 text-center border-b-4 border-black">
                   <h2 className="text-4xl font-game text-white leading-tight drop-shadow-sm">MISSION ACCOMPLISHED</h2>
-                  <p className="text-sm font-pixel text-white/70">LEVELING UP YOUR FLUENCY ONE MISSION AT A TIME.</p>
+                  <p className="text-sm font-pixel text-white/70">SHARPENING YOUR FLUENCY ONE MISSION AT A TIME.</p>
                </div>
                
                <div className="p-12 space-y-12">
@@ -3280,10 +3399,10 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                            <div className="h-full bg-success" style={{ width: `${score}%` }} />
                         </div>
                      </div>
-                     <div className="bg-game-yellow/10 border-4 border-game-yellow p-8 text-center space-y-4 shadow-game animate-pulse">
-                        <div className="text-[10px] font-game text-game-yellow uppercase font-bold">XP GAINED</div>
-                        <div className="text-4xl font-game text-black">+{retrievalStats.xp}</div>
-                        <div className="text-[10px] font-pixel text-slate-500 italic">NEW BALANCE: {retrievalStats.xp + 50}</div>
+                     <div className="bg-white border-4 border-black p-8 text-center space-y-4 shadow-game">
+                        <div className="text-[10px] font-game text-slate-400 uppercase">STATUS</div>
+                        <div className="text-3xl font-game text-primary">COMPLETED</div>
+                        <div className="text-[10px] font-pixel text-slate-500 italic">MISSION RATIFIED</div>
                      </div>
                      <div className="bg-slate-50 border-4 border-black p-8 text-center space-y-4 shadow-game">
                         <div className="text-[10px] font-game text-slate-400 uppercase">RANK</div>
@@ -3531,7 +3650,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                     )}
                     <button 
                      onClick={async () => {
-                       setIsGenerating(true);
+                       setGenerating(true);
                        try {
                          const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
                          const ai = new GoogleGenAI({ apiKey });
@@ -3551,7 +3670,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                       } catch (err) {
                         console.error("Failed to generate scenarios:", err);
                       } finally {
-                        setIsGenerating(false);
+                        setGenerating(false);
                       }
                     }}
                     disabled={isGenerating}
@@ -3601,7 +3720,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                 <button 
                   key={scenario.id}
                   onClick={async () => {
-                    setIsGenerating(true);
+                    setGenerating(true);
                     setActiveScenario(scenario);
                     try {
                       const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
@@ -3626,7 +3745,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                     } catch (err) {
                       console.error("Failed to generate dialogue:", err);
                     } finally {
-                      setIsGenerating(false);
+                      setGenerating(false);
                     }
                   }}
                   className="bg-white border-4 border-black p-10 shadow-game hover:translate-x-2 hover:translate-y-2 hover:shadow-none transition-all text-left flex items-start gap-8 relative group h-full"
@@ -3639,7 +3758,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                     <p className="text-xs font-pixel text-slate-500 leading-relaxed uppercase">{scenario.description}</p>
                     <div className="flex items-center gap-4">
                       <div className="px-3 py-1.5 bg-success/10 text-success border border-success/20 text-[8px] font-game uppercase">UNLOCKED</div>
-                      <div className="text-[8px] font-game text-slate-400">+50 XP REWARD</div>
+                      <div className="text-[8px] font-game text-slate-400">+100 XP REWARD</div>
                     </div>
                   </div>
                   <ArrowRight size={24} className="absolute bottom-10 right-10 text-black/10 group-hover:text-black transition-colors" />
@@ -3706,11 +3825,19 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                {/* Left: Character Info */}
                <div className="space-y-8">
                   <div className="bg-white border-4 border-black p-6 shadow-game text-center space-y-4">
-                    <div className="w-32 h-32 bg-slate-50 border-4 border-black mx-auto overflow-hidden">
-                      <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=Poly" alt="character" className="w-full h-full p-2" />
+                    <div className="w-32 h-32 bg-slate-50 border-4 border-black mx-auto overflow-hidden flex items-center justify-center">
+                      <PolyCompanion 
+                        view={view} 
+                        level={retrievalStats.level} 
+                        xp={retrievalStats.xp} 
+                        isGenerating={isAiProcessing} 
+                        status={polyStatus}
+                        scale={0.8}
+                        position="relative"
+                      />
                     </div>
                     <div className="space-y-1">
-                      <div className="text-[10px] font-game text-black uppercase">PLAYER_ONE</div>
+                      <div className="text-[10px] font-game text-black uppercase">EGE KAYA</div>
                       <div className="text-[8px] font-pixel text-slate-400">LVL {retrievalStats.level} BILINGUAL</div>
                     </div>
                   </div>
@@ -3891,7 +4018,7 @@ function PracticeTestsView({ session, navigate }: { session: any, navigate: (v: 
                         : 100;
                       setScore(finalRetrievalScore);
                       setStep('results');
-                      updateStatsWithXP(50, true);
+                      // Removed mission completion XP bonus as per user request
                     }
                   }}
                   className={`w-full py-6 bg-black text-white border-4 border-black font-game text-sm shadow-game hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center justify-center gap-4`}
