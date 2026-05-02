@@ -12,7 +12,7 @@ return (
       
       {/* --- SENİN YENİ LOGON --- */}
       <img 
-        src="/Logo.png (1).png" 
+        src="/Polygo-logo.png" 
         alt="PolyGo" 
         className="h-10 w-auto object-contain" 
       />
