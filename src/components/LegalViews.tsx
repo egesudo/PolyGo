@@ -91,28 +91,32 @@ export const ContactView = () => {
 
 export const SecuritySection = () => {
   return (
-    <section className="bg-slate-50 py-24">
+    <section className="bg-white py-32">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16 space-y-4">
-          <div className="inline-flex items-center gap-2 text-emerald-600 font-bold text-sm tracking-widest uppercase">
+        <div className="text-center mb-24 space-y-6">
+          <div className="inline-flex items-center gap-2 text-emerald-600 font-bold text-xs tracking-widest uppercase">
             <ShieldCheck size={16} />
-            <span>{LEGAL_CONTENT.security.title}</span>
+            <span>YOUR DATA IS SAFE</span>
           </div>
-          <h2 className="text-4xl font-black text-slate-900 tracking-tight">Enterprise-Grade Security for Every Learner</h2>
-          <p className="text-slate-500 max-w-2xl mx-auto">We use academic-level standards to ensure your personal data and learning history remain absolutely private.</p>
+          <h2 className="text-5xl lg:text-7xl font-black text-slate-900 tracking-tight leading-[1.1]">Enterprise-Grade Security for Every Learner</h2>
+          <p className="text-xl text-slate-500 max-w-3xl mx-auto leading-relaxed">
+            We use academic-level standards to ensure your personal data and learning history remain absolutely private.
+          </p>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {LEGAL_CONTENT.security.points.map((point, idx) => (
-            <div key={idx} className="bg-white p-8 rounded-[32px] border-2 border-slate-100 space-y-4 hover:border-emerald-500/20 transition-all">
-              <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center">
-                {idx === 0 && <Lock size={24} />}
-                {idx === 1 && <ShieldCheck size={24} />}
-                {idx === 2 && <Eye size={24} />}
-                {idx === 3 && <Server size={24} />}
+            <div key={idx} className="bg-white p-10 rounded-[48px] border border-slate-100 space-y-8 shadow-sm hover:shadow-xl transition-all h-full flex flex-col">
+              <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center">
+                {idx === 0 && <Lock size={32} />}
+                {idx === 1 && <ShieldCheck size={32} />}
+                {idx === 2 && <Eye size={32} />}
+                {idx === 3 && <Server size={32} />}
               </div>
-              <h3 className="text-xl font-bold text-slate-900">{point.title}</h3>
-              <p className="text-slate-500 text-sm leading-relaxed">{point.description}</p>
+              <div className="space-y-4 flex-grow">
+                <h3 className="text-2xl font-bold text-slate-900 leading-tight">{point.title}</h3>
+                <p className="text-slate-500 text-[15px] leading-relaxed">{point.description}</p>
+              </div>
             </div>
           ))}
         </div>

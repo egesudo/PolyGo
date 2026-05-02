@@ -45,246 +45,117 @@ export function HomeView({ navigate, onBook, userState }: HomeViewProps) {
       exit={{ opacity: 0 }}
       className="space-y-24 pb-24"
     >
-      {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 lg:pt-32">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <div className="space-y-8 fade-up">
-            <div className="flex items-center gap-3">
-              <div className="inline-flex items-center gap-2 bg-blue-50 text-primary px-4 py-2 rounded-full text-sm font-bold">
-                <TrendingUp size={16} />
-                <span>#1 Career-Driven Language Platform</span>
-              </div>
-              <div className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-600 px-4 py-2 rounded-full text-sm font-bold animate-bounce">
-                <Zap size={16} />
-                <span>2 Free Lessons Trial</span>
-              </div>
-            </div>
-            <h1 className="text-[64px] font-[800] text-primary leading-[1.1] tracking-[-2px]">
-              Learn Any Language, For Any <span className="text-accent tracking-tighter">Career.</span>
-            </h1>
-            <p className="text-xl text-slate-600 leading-relaxed max-w-lg">
-              The only demand-driven language marketplace focused on rapid career growth and high-impact learning.
-            </p>
-            
-            <div className="bg-white p-3 rounded-md shadow-theme border border-slate-100 flex flex-col md:flex-row gap-2">
-              <div className="flex-grow flex flex-col px-4 py-2 border-b md:border-b-0 md:border-r border-slate-100">
-                <span className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-1">I want to learn</span>
-                <div className="flex items-center gap-2">
-                  <Search className="text-slate-400" size={16} />
-                  <input type="text" placeholder="German" className="w-full outline-none text-slate-900 font-semibold placeholder:text-slate-400 text-sm" />
-                </div>
-              </div>
-              <div className="flex-grow flex flex-col px-4 py-2 border-b md:border-b-0 md:border-r border-slate-100">
-                <span className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-1">For my career in</span>
-                <div className="flex items-center gap-2">
-                  <Briefcase className="text-slate-400" size={16} />
-                  <select className="w-full outline-none text-slate-900 font-semibold bg-transparent text-sm">
-                    <option>Software Engineering</option>
-                    <option>Business</option>
-                    <option>Medical</option>
-                  </select>
-                </div>
-              </div>
-              <div className="flex-grow flex flex-col px-4 py-2">
-                <span className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-1">Level</span>
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  Intermediate (B1)
-                </div>
-              </div>
-              <button onClick={() => navigate('browse')} className="bg-accent text-white px-8 py-3 rounded-md font-bold hover:opacity-90 transition-all">
-                Search
-              </button>
-            </div>
-
-            <div className="flex items-center gap-8 pt-4">
-              <div className="flex flex-col cursor-default">
-                <span className="text-2xl font-bold text-slate-900">12k+</span>
-                <span className="text-sm text-slate-500 font-medium">Certified Tutors</span>
-              </div>
-              <div className="w-px h-10 bg-slate-200"></div>
-              <div className="flex flex-col cursor-default">
-                <span className="text-2xl font-bold text-slate-900">4.9/5</span>
-                <span className="text-sm text-slate-500 font-medium">Student Rating</span>
-              </div>
-              <div className="w-px h-10 bg-slate-200"></div>
-              <div className="flex flex-col cursor-default">
-                <span className="text-2xl font-bold text-slate-900">150+</span>
-                <span className="text-sm text-slate-500 font-medium">Career Paths</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative fade-up" style={{ animationDelay: '0.2s' }}>
-            <div className="relative z-10 rounded-3xl overflow-hidden shadow-2xl shadow-blue-200/50 border-8 border-white">
-              <img src="https://picsum.photos/seed/learning/800/1000" alt="Learning" className="w-full h-auto" />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
-              
-              {/* Floating Live Session Card */}
-              <div className="absolute bottom-6 left-6 right-6 glass p-6 rounded-lg shadow-2xl">
-                <div className="absolute top-5 right-6 bg-red-100 text-red-500 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">Live Now</div>
-                <div className="flex items-center gap-4 mb-5">
-                  <div className="w-14 h-14 bg-slate-300 rounded-md shrink-0"></div>
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900">Dr. Elena Schneider</h3>
-                    <p className="text-[13px] text-slate-500 font-medium">Medical German Specialist</p>
-                  </div>
-                </div>
-                <p className="text-sm font-semibold text-slate-900 mb-2">Upcoming: Cardiovascular Vocabulary</p>
-                <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-3">
-                  <motion.div 
-                    initial={{ width: 0 }}
-                    animate={{ width: '75%' }}
-                    transition={{ duration: 1.5, ease: "easeOut" }}
-                    className="h-full bg-success"
-                  ></motion.div>
-                </div>
-                <div className="flex justify-between text-[11px] font-bold text-slate-900">
-                  <span>75% Completed</span>
-                  <span>12m remaining</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Achievement Chips */}
-            <motion.div 
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute -top-6 -right-6 glass p-4 rounded-2xl shadow-lg z-20 flex items-center gap-3"
-            >
-              <div className="w-10 h-10 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center">
-                <Star size={20} fill="currentColor" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">New Achievement!</p>
-                <p className="text-[10px] text-slate-500">Business Master Level 1</p>
-              </div>
-            </motion.div>
-
-            <motion.div 
-              animate={{ y: [0, 10, 0] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-              className="absolute top-1/2 -left-12 glass p-4 rounded-2xl shadow-lg z-20 flex items-center gap-3"
-            >
-              <div className="w-10 h-10 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center">
-                <ShieldCheck size={20} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">Verified Tutor</p>
-                <p className="text-[10px] text-slate-500">Industry Certified</p>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Gamified AI Practice Promo - PURPLE GAME THEME */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-game-purple rounded-[48px] p-8 lg:p-16 border-[6px] border-black shadow-game relative overflow-hidden group">
-          {/* Pixelated Background Accents */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-game-pink opacity-20 blur-[100px]"></div>
-          <div className="absolute bottom-0 left-0 w-64 h-64 bg-game-yellow opacity-10 blur-[100px]"></div>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center relative z-10">
+      {/* PROFESSIONAL ENTERPRISE HERO */}
+      <section className="relative pt-32 pb-24 overflow-hidden -mt-20">
+        <div className="absolute top-0 left-0 w-full h-full bg-[#F8FAFC]"></div>
+        <div className="absolute top-20 right-[5%] w-[600px] h-[600px] bg-primary/5 rounded-full blur-[100px] animate-pulse" />
+        
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div className="space-y-10">
-              <div className="inline-flex items-center gap-3 bg-white/10 backdrop-blur-md px-6 py-3 rounded-full border-2 border-white/20 shadow-xl">
-                <motion.div 
-                  animate={{ scale: [1, 1.2, 1] }}
-                  transition={{ repeat: Infinity, duration: 1.5 }}
-                  className="w-10 h-10 bg-game-yellow text-black rounded-full flex items-center justify-center shadow-[2px_2px_0px_rgba(0,0,0,1)]"
-                >
-                  <Star fill="currentColor" size={20} />
-                </motion.div>
-                <span className="text-[12px] font-game text-white uppercase tracking-[0.2em] drop-shadow-md">NEW GAME MODE</span>
-              </div>
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="inline-flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-full border border-blue-100"
+              >
+                <div className="w-2 h-2 bg-primary rounded-full animate-ping" />
+                <span className="text-[10px] font-black text-primary uppercase tracking-widest">Enterprise-Grade Learning</span>
+              </motion.div>
               
               <div className="space-y-6">
-                <h2 className="text-5xl lg:text-7xl font-game text-white leading-[1.1] tracking-tight drop-shadow-[4px_4px_0px_rgba(0,0,0,0.5)]">
-                  LEVEL UP <br />
-                  <span className="text-game-yellow">WRITING</span>
-                </h2>
+                <motion.h1 
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  className="text-6xl lg:text-8xl font-black text-slate-900 leading-[0.95] tracking-tight"
+                >
+                  Master any <br />
+                  <span className="text-primary">language.</span> <br />
+                  Lead any <span className="text-slate-400">career.</span>
+                </motion.h1>
                 
-                <p className="text-xl text-white/80 font-pixel leading-relaxed max-w-lg">
-                  CHOOSE YOUR CAREER PATH.
-                  COLLECT XP. UNLOCK SCENARIOS.
-                  MASTER FLUENCY LIKE A PRO.
-                </p>
+                <motion.p 
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.1 }}
+                  className="text-xl text-slate-500 font-medium leading-relaxed max-w-xl"
+                >
+                  Connect with native-speaking experts. Accelerate your professional fluency with AI-powered tools designed for results.
+                </motion.p>
               </div>
               
-              <div className="flex flex-col sm:flex-row gap-8 items-start sm:items-center pt-4">
-                <button 
-                  onClick={() => navigate('practice-tests')} 
-                  className="bg-game-pink text-white px-12 py-6 rounded-none border-4 border-black font-game shadow-game hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all text-xl flex items-center gap-4 group"
+              <div className="flex flex-wrap gap-6 pt-4">
+                <motion.button 
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => navigate('auth')} 
+                  className="bg-primary text-white px-12 py-5 rounded-2xl font-black text-lg shadow-2xl shadow-blue-200 hover:bg-blue-700 transition-all"
                 >
-                  <Zap size={24} className="fill-game-yellow text-game-yellow" />
-                  START GAME
-                </button>
-                
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-48 h-4 bg-black/40 rounded-none border-2 border-white/20 overflow-hidden">
-                      <motion.div 
-                        initial={{ width: '0%' }}
-                        animate={{ width: '88%' }}
-                        transition={{ duration: 2 }}
-                        className="h-full bg-game-yellow"
-                      ></motion.div>
+                  Get Started Free
+                </motion.button>
+                <div className="flex -space-x-3 items-center">
+                  {[1, 2, 3, 4].map(i => (
+                    <div key={i} className="w-12 h-12 rounded-full border-4 border-white bg-slate-200 overflow-hidden ring-1 ring-slate-100">
+                      <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${i + 15}`} alt="User" />
                     </div>
-                    <span className="text-[10px] font-game text-white">88% DAILY GOAL</span>
+                  ))}
+                  <div className="pl-6 text-sm font-bold text-slate-400">
+                    <span className="text-slate-900">50k+</span> active learners
                   </div>
-                  <p className="text-white/40 text-[10px] font-pixel tracking-widest uppercase">+2.4k PLAYERS ACTIVE NOW</p>
                 </div>
               </div>
+
+              {/* MISSION MINI-TEASER (Gamified but small) */}
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+                onClick={() => navigate('practice-tests')}
+                className="bg-white p-6 border border-slate-200 rounded-3xl shadow-sm flex items-center gap-6 cursor-pointer hover:border-game-purple group transition-all"
+              >
+                 <div className="w-16 h-16 bg-game-purple rounded-2xl flex items-center justify-center border-4 border-black group-hover:scale-105 transition-transform">
+                    <Play fill="white" size={24} className="text-white ml-1" />
+                 </div>
+                 <div>
+                    <div className="flex items-center gap-2 mb-1">
+                       <span className="bg-game-yellow text-black text-[8px] font-game px-2 py-0.5 border-2 border-black">LIVE</span>
+                       <h4 className="text-sm font-game text-slate-900 uppercase">AI Writing Mission</h4>
+                    </div>
+                    <p className="text-[10px] font-pixel text-slate-400 uppercase tracking-widest">Level Up your professional tone v2.0</p>
+                 </div>
+                 <div className="ml-auto">
+                    <ArrowRight size={20} className="text-slate-200 group-hover:text-game-purple group-hover:translate-x-1 transition-all" />
+                 </div>
+              </motion.div>
             </div>
             
             <div className="relative">
-              {/* Game Character & Dialogue UI */}
-              <div className="bg-black/20 backdrop-blur-sm rounded-none border-4 border-black p-10 shadow-game relative group-hover:-translate-y-2 transition-transform duration-500">
-                <div className="space-y-10">
-                  {/* Boss / NPC Avatar */}
-                  <div className="flex items-end gap-6">
-                    <div className="w-24 h-24 bg-game-pink border-4 border-black shadow-game shrink-0 overflow-hidden">
-                      <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=Felix" alt="avatar" className="w-full h-full p-2" />
-                    </div>
-                    <div className="bg-white p-6 rounded-none border-4 border-black shadow-game relative flex-grow">
-                      <p className="text-sm font-game text-black leading-relaxed">
-                        CAN YOU <span className="bg-game-purple/20 text-game-purple px-2 py-1">_____</span> THE DOCS?
-                      </p>
-                      {/* Pixel Arrow */}
-                      <div className="absolute -left-4 bottom-4 w-4 h-4 bg-white border-l-4 border-b-4 border-black"></div>
-                    </div>
+               <div className="bg-white rounded-[64px] border border-slate-200 p-4 shadow-2xl relative z-10 overflow-hidden group">
+                  <img 
+                    src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=2070&auto=format&fit=crop" 
+                    alt="Professional Learning" 
+                    className="rounded-[50px] w-full h-[600px] object-cover group-hover:scale-105 transition-transform duration-1000"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent" />
+                  <div className="absolute bottom-12 left-12 right-12 text-white">
+                     <div className="flex items-center gap-4 mb-4">
+                        <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center">
+                           <Globe size={24} />
+                        </div>
+                        <h3 className="text-2xl font-black">42+ Languages</h3>
+                     </div>
+                     <p className="text-slate-200 font-medium max-w-sm">Industry-specific certificates and career-ready fluency programs.</p>
                   </div>
-                  
-                  {/* Player Stats HUD */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-game-purple text-white p-4 border-4 border-black shadow-game flex items-center justify-between">
-                      <span className="text-[10px] font-game">XP</span>
-                      <span className="text-sm font-game text-game-yellow">840</span>
-                    </div>
-                    <div className="bg-game-pink text-white p-4 border-4 border-black shadow-game flex items-center justify-between">
-                      <span className="text-[10px] font-game">LVL</span>
-                      <span className="text-sm font-game text-game-yellow">05</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Floating Pixel Elements */}
-              <motion.div 
-                animate={{ y: [0, -20, 0] }}
-                transition={{ duration: 3, repeat: Infinity }}
-                className="absolute -top-10 -right-4 w-24 h-24 bg-game-yellow border-4 border-black shadow-game flex items-center justify-center -rotate-12"
-              >
-                <Award size={48} className="text-black" />
-              </motion.div>
-              
-              <div className="absolute -bottom-10 right-10 bg-white px-6 py-3 border-4 border-black shadow-game rotate-3 italic font-game text-black text-xs">
-                PERFECT! +20XP
-              </div>
+               </div>
+               
+               {/* Decoration */}
+               <div className="absolute -top-12 -right-12 w-64 h-64 bg-blue-100 rounded-full mix-blend-multiply blur-3xl opacity-70 animate-blob" />
+               <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-purple-100 rounded-full mix-blend-multiply blur-3xl opacity-70 animate-blob animation-delay-2000" />
             </div>
           </div>
         </div>
       </section>
 
+      {/* AI-Recommended Tutors Section */}
       <section className="bg-[#F1F5F9] py-12 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between mb-8">
@@ -445,68 +316,6 @@ export function HomeView({ navigate, onBook, userState }: HomeViewProps) {
         </div>
       </section>
 
-      {/* Smart Learning Tools Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <div className="space-y-8">
-            <div className="text-primary font-bold text-xs tracking-widest uppercase">Proprietary Technology</div>
-            <h2 className="text-5xl font-black text-slate-900 tracking-tight leading-tight">Master your target language with <span className="text-primary">AI-Powered tools.</span></h2>
-            <p className="text-slate-500 text-lg font-medium leading-relaxed">
-              Beyond tutoring, PolyGo provides integrated tools to accelerate your path to fluency. Our AI adapts to your progress, generating content that matters to you.
-            </p>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all cursor-pointer group" onClick={() => navigate('vocabulary')}>
-                <div className="w-12 h-12 bg-blue-50 text-primary rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <BookOpen size={24} />
-                </div>
-                <h4 className="text-xl font-bold text-slate-900 mb-2">AI Vocabulary</h4>
-                <p className="text-sm text-slate-500">Add words and let AI generate custom reading texts at your level (A1-C2).</p>
-              </div>
-              <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all cursor-pointer group" onClick={() => navigate('practice-tests')}>
-                <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <FileText size={24} />
-                </div>
-                <h4 className="text-xl font-bold text-slate-900 mb-2">Practice Test & Conversation</h4>
-                <p className="text-sm text-slate-500">Direct language and job-specific assessments to validate your professional skills.</p>
-              </div>
-            </div>
-          </div>
-          
-          <div className="relative">
-            <div className="bg-gradient-to-br from-primary to-blue-400 rounded-[40px] p-1 aspect-square overflow-hidden shadow-2xl">
-              <div className="bg-white h-full w-full rounded-[38px] p-8 space-y-6">
-                <div className="flex items-center gap-3 border-b border-slate-100 pb-6">
-                  <div className="w-10 h-10 bg-blue-50 text-primary rounded-xl flex items-center justify-center">
-                    <Cpu size={20} />
-                  </div>
-                  <div className="text-sm font-black text-slate-900 uppercase tracking-widest">AI Content Generator</div>
-                </div>
-                <div className="space-y-4">
-                  <div className="flex gap-2">
-                    <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-[10px] font-bold text-slate-600 uppercase">Input: Business English</span>
-                    <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-[10px] font-bold text-slate-600 uppercase">Level: B2</span>
-                  </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl text-xs text-slate-600 leading-relaxed font-mono">
-                    "The strategic merger between the two firms required extensive due diligence. Stakeholders were concerned about the leverage ratio..."
-                  </div>
-                  <div className="flex items-center gap-4 text-[10px] font-bold text-primary">
-                    <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Grammar Checked</span>
-                    <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Context Optimized</span>
-                  </div>
-                </div>
-                <div className="pt-4">
-                  <button className="w-full py-3 bg-slate-900 text-white rounded-xl font-bold text-sm shadow-lg shadow-slate-200">Generate Custom Reading</button>
-                </div>
-              </div>
-            </div>
-            {/* Decoration */}
-            <div className="absolute -bottom-6 -right-6 w-32 h-32 bg-yellow-400/20 rounded-full blur-3xl"></div>
-            <div className="absolute -top-6 -left-6 w-32 h-32 bg-blue-400/20 rounded-full blur-3xl"></div>
-          </div>
-        </div>
-      </section>
-
       {/* Pricing Teaser */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 bg-slate-50 py-24 rounded-[64px] border border-white">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
@@ -571,61 +380,60 @@ export function HomeView({ navigate, onBook, userState }: HomeViewProps) {
         </div>
       </section>
 
-      {/* Token & Viral Growth Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
-        <div className="bg-slate-900 rounded-[64px] overflow-hidden p-12 lg:p-24 relative">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-[120px]"></div>
-          <div className="absolute bottom-0 left-0 w-64 h-64 bg-accent/20 rounded-full blur-[120px]"></div>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center relative z-10">
-            <div className="space-y-8">
-              <div className="inline-flex items-center gap-2 bg-white/10 text-white px-4 py-2 rounded-full text-sm font-bold border border-white/10">
-                <Coins size={16} className="text-yellow-400" />
-                <span>Earn While You Learn</span>
-              </div>
-              <h2 className="text-5xl lg:text-6xl font-black text-white tracking-tight leading-none">The <span className="text-yellow-400">Token</span> Economy.</h2>
-              <p className="text-slate-400 text-xl font-medium max-w-lg">Don't just pay for lessons, earn them. Our unique token system rewards you for registration, sharing, and referring friends.</p>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
-                <div className="bg-white/5 border border-white/10 p-6 rounded-3xl">
-                  <div className="text-3xl font-black text-white mb-1">50 <span className="text-yellow-400">Tokens</span></div>
-                  <div className="text-xs text-slate-500 font-bold uppercase tracking-widest">Sign Up Reward</div>
+      {/* GAMIFIED RETRIEVAL CTA SECTION */}
+      <section className="max-w-7xl mx-auto px-4 py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 border-8 border-black overflow-hidden shadow-game">
+          <div className="lg:col-span-4 bg-black p-12 flex flex-col justify-between border-r-8 border-black">
+             <div className="space-y-6">
+                <div className="w-16 h-16 bg-game-purple border-4 border-white flex items-center justify-center">
+                   <Zap className="text-white" size={32} />
                 </div>
-                <div className="bg-white/5 border border-white/10 p-6 rounded-3xl">
-                  <div className="text-3xl font-black text-white mb-1">100 <span className="text-yellow-400">Tokens</span></div>
-                  <div className="text-xs text-slate-500 font-bold uppercase tracking-widest">Successful Referral</div>
+                <h3 className="text-4xl font-game text-white uppercase italic leading-none tracking-tighter">
+                  GAMIFIED <br /> <span className="text-game-pink">RETRIEVAL</span>
+                </h3>
+             </div>
+             <div className="pt-10">
+                <div className="text-game-yellow font-pixel text-[10px] uppercase tracking-widest animate-bounce">
+                   ENROLLING NOW {'>>'}
                 </div>
-              </div>
-              
-              <button onClick={() => navigate('auth')} className="bg-yellow-400 text-slate-900 px-10 py-5 rounded-2xl font-black shadow-xl shadow-yellow-400/20 active:scale-95 transition-all">Join & Get 50 Tokens</button>
-            </div>
-            
-            <div className="relative">
-              <div className="bg-white/5 border border-white/10 rounded-[40px] p-8 space-y-8 backdrop-blur-xl">
-                 <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-yellow-400/20 flex items-center justify-center text-yellow-400">
-                      <TrendingUp size={24} />
-                    </div>
-                    <div>
-                      <h4 className="text-white font-bold text-lg">10 Tokens = $1</h4>
-                      <p className="text-slate-500 text-sm font-medium italic">Use tokens for instant package discounts.</p>
-                    </div>
-                 </div>
-                 
-                 <div className="space-y-4">
-                    {[
-                      { label: 'Register Account', tokens: '+50' },
-                      { label: 'Invite a Colleague', tokens: '+100' },
-                      { label: 'Share on Platform', tokens: '+30' }
-                    ].map((step, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5 group hover:bg-white/10 transition-all cursor-default">
-                        <span className="text-white font-semibold">{step.label}</span>
-                        <span className="text-yellow-400 font-black">{step.tokens} Tokens</span>
-                      </div>
-                    ))}
-                 </div>
-              </div>
-            </div>
+             </div>
+          </div>
+
+          <div className="lg:col-span-8 bg-white p-12 lg:p-20 relative">
+             <div className="absolute top-0 right-0 p-8">
+                <div className="text-[10px] font-game text-slate-300 uppercase tracking-widest">v2.0 STABLE</div>
+             </div>
+             
+             <div className="space-y-8 max-w-2xl">
+                <p className="text-2xl font-game text-slate-800 leading-tight uppercase">
+                  Don't just pay for lessons, <br />
+                  <span className="text-game-purple">EARN THEM.</span>
+                </p>
+                <div className="h-2 w-32 bg-game-yellow border-2 border-black"></div>
+                <p className="text-lg font-pixel text-slate-500 uppercase leading-relaxed tracking-widest">
+                  Our unique token system rewards you for registration, sharing, and referring friends. Join the economy.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                   <div className="bg-slate-50 border-4 border-black p-6 hover:translate-x-1 hover:translate-y-1 transition-all">
+                      <div className="text-3xl font-game text-slate-900 mb-1">50 <span className="text-game-yellow">TOKENS</span></div>
+                      <div className="text-[8px] font-game text-slate-400 uppercase tracking-widest">SIGN UP REWARD</div>
+                   </div>
+                   <div className="bg-slate-50 border-4 border-black p-6 hover:translate-x-1 hover:translate-y-1 transition-all">
+                      <div className="text-3xl font-game text-slate-900 mb-1">100 <span className="text-game-pink">TOKENS</span></div>
+                      <div className="text-[8px] font-game text-slate-400 uppercase tracking-widest">REFERRAL BONUS</div>
+                   </div>
+                </div>
+
+                <motion.button 
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => navigate('auth')}
+                  className="bg-game-purple text-white px-12 py-6 border-8 border-black shadow-game font-game uppercase tracking-widest text-lg hover:shadow-none hover:translate-x-2 hover:translate-y-2 transition-all"
+                >
+                  JOIN & GET 50 TOKENS
+                </motion.button>
+             </div>
           </div>
         </div>
       </section>
@@ -746,74 +554,6 @@ export function HomeView({ navigate, onBook, userState }: HomeViewProps) {
                 <p className="text-sm text-slate-500 leading-relaxed">{item.desc}</p>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* GAMIFIED RETRIEVAL CTA SECTION */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="bg-game-purple border-8 border-black p-1 lg:p-2 shadow-game rounded-none relative overflow-hidden">
-          <div className="bg-game-purple p-8 lg:p-16 border-4 border-black relative">
-            {/* Game Grid Overlay */}
-            <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, #000 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
-            
-            <div className="relative z-10 flex flex-col lg:flex-row items-center gap-16">
-              <div className="flex-1 space-y-8 text-center lg:text-left">
-                <div className="inline-flex items-center gap-3 bg-black text-white px-4 py-2 border-2 border-black font-game text-[10px] shadow-game uppercase tracking-widest">
-                  <Zap fill="#FDE047" size={14} className="text-yellow-400" /> NEW FEATURE
-                </div>
-                <h2 className="text-4xl lg:text-7xl font-game text-white drop-shadow-[4px_4px_0_rgba(0,0,0,1)] uppercase leading-tight">
-                  GAMIFIED AI <br/> RETRIEVAL PRACTICE
-                </h2>
-                <p className="text-lg lg:text-xl font-pixel text-purple-100 max-w-xl uppercase leading-relaxed">
-                  Stop passive learning. Enter the arena and speak your way to fluency with our new pixel-style dialogue simulator.
-                </p>
-                <div className="flex flex-col sm:flex-row gap-6 pt-4 justify-center lg:justify-start">
-                  <button 
-                    onClick={() => navigate('practice-tests')}
-                    className="bg-game-yellow text-black px-12 py-6 border-4 border-black shadow-game font-game text-sm hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all uppercase"
-                  >
-                    PLAY NOW
-                  </button>
-                  <div className="flex -space-x-3 items-center justify-center">
-                    {[1, 2, 3, 4].map(i => (
-                      <div key={i} className="w-12 h-12 rounded-none border-4 border-black bg-white flex items-center justify-center font-game text-xs overflow-hidden">
-                        <img src={`https://api.dicebear.com/7.x/pixel-art/svg?seed=${i + 10}`} alt="Player" className="w-full h-full object-cover" />
-                      </div>
-                    ))}
-                    <span className="pl-6 text-[10px] font-game text-white uppercase">+12k PLAYERS TODAY</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="w-full lg:w-[450px] aspect-square bg-black/20 border-4 border-black/30 relative flex items-center justify-center group overflow-hidden">
-                {/* Mock Game UI Preview */}
-                <div className="w-full h-full bg-[#2d1b4d] p-6 space-y-4 relative">
-                    <div className="flex items-center justify-between border-b-2 border-white/10 pb-4">
-                      <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 border-2 border-white bg-game-pink" />
-                          <div className="space-y-1">
-                            <div className="h-2 w-16 bg-white/20" />
-                            <div className="h-1.5 w-10 bg-white/10" />
-                          </div>
-                      </div>
-                      <div className="flex gap-1">
-                          {[1,2,3].map(i => <div key={i} className="w-4 h-4 bg-red-500 border border-black" />)}
-                      </div>
-                    </div>
-                    <div className="space-y-3 pt-4">
-                      <div className="bg-white/5 p-4 border-2 border-white/10 text-[10px] font-pixel text-white uppercase italic">"HOW DO YOU SAY 'I WOULD LIKE TO ORDER A COFFEE' IN BUSINESS SPANISH?"</div>
-                      <div className="bg-game-purple/50 p-4 border-2 border-black/50 text-[10px] font-game text-white animate-pulse">______ UN CAFÉ, POR FAVOR.</div>
-                    </div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-game-purple to-transparent pointer-events-none" />
-                </div>
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:scale-110 transition-transform cursor-pointer" onClick={() => navigate('practice-tests')}>
-                    <div className="w-20 h-20 bg-game-yellow border-4 border-black shadow-game flex items-center justify-center">
-                      <Play fill="black" size={32} />
-                    </div>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
