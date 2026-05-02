@@ -19,45 +19,12 @@ export const supabase = createClient(
 
 // --- AUTH FUNCTIONS ---
 export async function signInWithGoogle() {
-  const { data, error } = await supabase.auth.signInWithOAuth({
+  const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      queryParams: {
-        access_type: 'offline',
-        prompt: 'select_account',
-      },
-      // Using skipBrowserRedirect: true allows us to open the URL in a popup
-      // which is required for AI Studio's iframe environment.
-      skipBrowserRedirect: true,
-      redirectTo: window.location.origin + '/auth-callback.html',
-    },
+      redirectTo: window.location.origin
+    }
   });
 
   if (error) throw error;
-  if (!data?.url) throw new Error("No URL returned from Supabase auth.");
-
-  // Open the Supabase Auth URL in a popup
-  const width = 600;
-  const height = 700;
-  const left = (window.innerWidth - width) / 2 + window.screenX;
-  const top = (window.innerHeight - height) / 2 + window.screenY;
-  
-  const popup = window.open(
-    data.url,
-    "supabase-auth",
-    `toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=no, resizable=no, copyhistory=no, width=${width}, height=${height}, top=${top}, left=${left}`
-  );
-
-  // Monitor popup closure as a fallback
-  if (popup) {
-    const timer = setInterval(() => {
-      if (popup.closed) {
-        clearInterval(timer);
-        // Dispatch a local event as fallback
-        window.postMessage("supabase-auth-success", window.location.origin);
-      }
-    }, 500);
-  }
-
-  return popup;
 }
