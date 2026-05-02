@@ -13,7 +13,7 @@ export default function Logo({ light = false, horizontal = false }: LogoProps) {
       <img 
         src="/Polygo-logo.png" 
         alt="PolyGo" 
-        className="h-12 w-auto object-contain" 
+        className="h-16 w-auto object-contain" 
       />
 
       {/* --- YENİ SLOGAN KISMI --- */}
