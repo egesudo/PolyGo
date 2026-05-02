@@ -35,6 +35,31 @@ export interface Course {
   color: string;
 }
 
+export const PLANS = [
+  { name: 'Basic', price: 25, features: ['1 Private Lesson', 'Basic Materials', '2 Languages access'] },
+  { name: 'Standard', price: 45, features: ['3 Private Lessons', 'Worksheets & Materials', '5 Languages access', 'Priority Booking'] },
+  { name: 'Premium', price: 70, features: ['5 Private Lessons', 'Unlimited Materials', 'All Languages', 'Priority Support', 'Exclusive Workshops'] }
+];
+
+export const PACKAGES = {
+  private: [
+    { title: 'Self-Starter', lessons: 5, price: 95, save: '5%' },
+    { title: 'Standard Path', lessons: 10, price: 175, save: '12%', popular: true },
+    { title: 'Expert Journey', lessons: 20, price: 320, save: '20%' },
+  ],
+  group: [
+    { title: 'Social Intro', lessons: 5, price: 42, save: '7%' },
+    { title: 'Collaborative Plus', lessons: 10, price: 79, save: '12%', popular: true },
+    { title: 'Community Master', lessons: 20, price: 145, save: '20%' },
+  ]
+};
+
+export const GIFT_PACKS = [
+  { lessons: 5, price: 90 },
+  { lessons: 10, price: 170 },
+  { lessons: 15, price: 240 }
+];
+
 export const TUTORS: Tutor[] = [
   {
     id: "1",
