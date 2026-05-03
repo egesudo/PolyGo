@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, X, Plus, Trash2, Sparkles, CheckCircle2, BookMarked, ArrowRight } from 'lucide-react';
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { supabase } from '../supabaseClient';
 import { LANGUAGES } from '../data';
 import { View } from '../types';
@@ -172,31 +172,23 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
       if (!apiKey) {
         throw new Error("Gemini API key is missing. Please check your environment variables.");
       }
-      const ai = new GoogleGenAI({ apiKey });
-      const prompt = `Generate a reading content in ${language} at ${difficulty} level. 
-      The content MUST include these vocabulary words: ${selectedWords.join(', ')}.
-      Format the output as a JSON object with:
-      - title: A catchy title
-      - story: The main reading text (around 150-200 words)
-      - translations: A small list of the target words with their meanings in English.`;
-
-      const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: prompt,
-        config: {
+       const genAI = new GoogleGenerativeAI(apiKey);
+       const model = genAI.getGenerativeModel({
+        model: "gemini-1.5-flash",
+        generationConfig: {
           responseMimeType: "application/json",
           responseSchema: {
-            type: Type.OBJECT,
+            type: SchemaType.OBJECT,
             properties: {
-              title: { type: Type.STRING },
-              story: { type: Type.STRING },
+              title: { type: SchemaType.STRING },
+              story: { type: SchemaType.STRING },
               translations: {
-                type: Type.ARRAY,
+                type: SchemaType.ARRAY,
                 items: {
-                  type: Type.OBJECT,
+                  type: SchemaType.OBJECT,
                   properties: {
-                    word: { type: Type.STRING },
-                    meaning: { type: Type.STRING }
+                    word: { type: SchemaType.STRING },
+                    meaning: { type: SchemaType.STRING }
                   }
                 }
               }
@@ -204,6 +196,16 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
           }
         }
       });
+      const prompt = `Generate a reading content in ${language} at ${difficulty} level. 
+      The content MUST include these vocabulary words: ${selectedWords.join(', ')}.
+      Format the output as a JSON object with:
+      - title: A catchy title
+      - story: The main reading text (around 150-200 words)
+      - translations: A small list of the target words with their meanings in English.`;
+
+     const result = await model.generateContent(prompt);
+      const response = await result.response;
+      setReadingText(response.text());
 
       setReadingText(response.text);
     } catch (err) {
