@@ -83,7 +83,8 @@ try {
      const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
       
       // 1. SDK'yı sarı uyarıyı giderecek şekilde tek parametreyle başlatıyoruz
-      const genAI = new GoogleGenAI(apiKey);
+      // For Vite, use import.meta.env.VITE_GEMINI_API_KEY
+const genAI = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY);
 
       const prompt = `Generate a rigorous practice test with 10 multiple-choice questions.
 Target: ${selectedTest.name} (${selectedDifficulty} level).
