@@ -92,7 +92,7 @@ export default function PracticeTestsView({
           [{ "id": number, "question": "string", "options": ["string", "string", "string", "string"], "correct": number (0-3 index) }]`;
 
           const response = await ai.models.generateContent({
-             model: "gemini-1.5-flash-latest",
+             model: "gemini-1.5-flash",
              contents: prompt
           });
           
