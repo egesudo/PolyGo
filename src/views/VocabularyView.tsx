@@ -174,7 +174,7 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
       }
        const genAI = new GoogleGenerativeAI(apiKey);
        const model = genAI.getGenerativeModel({
-        model: "gemini-1.5-flash",
+        model: "models/gemini-1.5-flash",
         generationConfig: {
           responseMimeType: "application/json",
           responseSchema: {
@@ -195,7 +195,7 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
             }
           }
         }
-      }, { apiVersion: 'v1beta' });
+      });
       const prompt = `Generate a reading content in ${language} at ${difficulty} level. 
       The content MUST include these vocabulary words: ${selectedWords.join(', ')}.
       Format the output as a JSON object with:
