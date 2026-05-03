@@ -80,7 +80,7 @@ export default function PracticeTestsView({
       if (step === 'interface' && selectedTest && dynamicQuestions.length === 0) {
         setGenerating(true);
 try {
-      const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
+     const apiKey = import.meta.env.VITE_GEMINI_API_KEY || (process.env as any).VITE_GEMINI_API_KEY;
       
       // 1. SDK'yı sarı uyarıyı giderecek şekilde tek parametreyle başlatıyoruz
       const genAI = new GoogleGenAI(apiKey);
