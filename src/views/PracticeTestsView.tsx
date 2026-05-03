@@ -91,10 +91,10 @@ export default function PracticeTestsView({
           Return ONLY a JSON array of objects with this structure:
           [{ "id": number, "question": "string", "options": ["string", "string", "string", "string"], "correct": number (0-3 index) }]`;
 
-          const response = await ai.models.generateContent({
-             model: "gemini-1.5-flash",
-             contents: prompt
-          });
+         const response = await ai.models.generateContent({
+  model: "gemini-1.5-flash", // Burayı kontrol et
+  contents: prompt
+});
           
           const text = response.text || "[]";
           const jsonMatch = text.match(/\[.*\]/s);
