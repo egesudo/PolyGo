@@ -102,7 +102,7 @@ Return ONLY a JSON array of objects with this structure:
       const response = await result.response;
       
       // 3. text() fonksiyonu yeni sürümlerde doğrudan string döndürür
-      const text = response.text(); 
+      const text = response.text() || "[]"; 
 
       // 4. JSON temizleme ve parse işlemi
       const cleanJson = text.replace(/```json/g, "").replace(/```/g, "").trim();
@@ -168,7 +168,9 @@ Return ONLY a JSON array of objects with this structure:
     try {
       const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
       if (!apiKey) throw new Error("API Key missing");
-      const ai = new GoogleGenAI({ apiKey });
+       const genAI = new GoogleGenerativeAI(apiKey);
+      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
 
       const prompt = `Act as a realistic character in a two-person conversation for this language practice scenario.
       Scenario: ${retrievalConfig.context}. 
@@ -187,11 +189,19 @@ Return ONLY a JSON array of objects with this structure:
       XP_AWARDED: [10-30 based on quality]
       HINTS: [Hint 1] | [Hint 2] | [Hint 3]`;
 
-      const response = await ai.models.generateContent({
-         model: "gemini-3-flash-preview",
-         contents: prompt + `\n\nHistory: ${JSON.stringify([...retrievalDialogue, userTurn])}`
+    const chatHistory = retrievalDialogue.map(d => ({
+        role: d.role === 'ai' ? 'model' : 'user',
+        parts: [{ text: d.content }]
+      }));
+
+      const result = await model.generateContent({
+         contents: [
+            ...chatHistory,
+            { role: 'user', parts: [{ text: userTurn.content + "\n\n" + prompt }] }
+         ]
       });
-      const text = response.text || "";
+       const response = await result.response;
+      const text = response.text() || "";
       
       const npcMatch = text.match(/NPC:\s*(.*)/i);
       const content = npcMatch ? npcMatch[1].split('FEEDBACK:')[0].trim() : text.split('FEEDBACK:')[0].trim();
