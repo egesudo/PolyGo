@@ -174,7 +174,7 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
       }
        const genAI = new GoogleGenerativeAI(apiKey);
        const model = genAI.getGenerativeModel({
-        model: "models/gemini-1.5-flash",
+       model: "gemini-2.0-flash",
         generationConfig: {
           responseMimeType: "application/json",
           responseSchema: {
