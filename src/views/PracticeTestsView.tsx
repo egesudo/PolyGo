@@ -92,7 +92,7 @@ Return ONLY a JSON array of objects with this structure:
 [{ "id": number, "question": "string", "options": ["string", "string", "string", "string"], "correct": number (0-3 index) }]`;
 
       const response = await ai.models.generateContent({
-        model: "gemini-1.5-flash",
+        model: "models/gemini-1.5-flash",
         contents: prompt
       });
 
