@@ -97,9 +97,7 @@ Return ONLY a JSON array of objects with this structure:
 
       // 2. getGenerativeModel fonksiyonunu genAI objesi üzerinden çağırıyoruz
      const model = genAI.getGenerativeModel({ 
-  model: "gemini-1.5-flash" 
-}, { 
-  apiVersion: "v1beta" 
+  model: "models/gemini-1.5-flash" 
 });
       
       const result = await model.generateContent(prompt);
