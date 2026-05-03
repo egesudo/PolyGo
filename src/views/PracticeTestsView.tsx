@@ -81,7 +81,9 @@ export default function PracticeTestsView({
         setGenerating(true);
 try {
       const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
-     const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1' });
+      
+      // 1. SDK'yı sarı uyarıyı giderecek şekilde tek parametreyle başlatıyoruz
+      const genAI = new GoogleGenAI(apiKey);
 
       const prompt = `Generate a rigorous practice test with 10 multiple-choice questions.
 Target: ${selectedTest.name} (${selectedDifficulty} level).
@@ -91,13 +93,16 @@ Provide questions that are logical, challenging, and appropriate for the ${selec
 Return ONLY a JSON array of objects with this structure:
 [{ "id": number, "question": "string", "options": ["string", "string", "string", "string"], "correct": number (0-3 index) }]`;
 
-     // En güncel ve hata payı en düşük çağırma yöntemi budur:
-      const model = ai.getGenerativeModel({ model: "gemini-1.5-flash" });
+      // 2. getGenerativeModel fonksiyonunu genAI objesi üzerinden çağırıyoruz
+      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      
       const result = await model.generateContent(prompt);
       const response = await result.response;
+      
+      // 3. text() fonksiyonu yeni sürümlerde doğrudan string döndürür
       const text = response.text(); 
 
-      // JSON temizleme ve ayrıştırma
+      // 4. JSON temizleme ve parse işlemi
       const cleanJson = text.replace(/```json/g, "").replace(/```/g, "").trim();
       const jsonMatch = cleanJson.match(/\[.*\]/s);
 
