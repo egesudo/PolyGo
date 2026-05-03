@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, X, Plus, Trash2, Sparkles, CheckCircle2, BookMarked, ArrowRight } from 'lucide-react';
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenerativeAI, Type } from "@google/generative-ai";
 import { supabase } from '../supabaseClient';
 import { LANGUAGES } from '../data';
 import { View } from '../types';
