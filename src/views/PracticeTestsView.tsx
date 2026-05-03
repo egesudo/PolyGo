@@ -79,38 +79,40 @@ export default function PracticeTestsView({
     async function generateQuestions() {
       if (step === 'interface' && selectedTest && dynamicQuestions.length === 0) {
         setGenerating(true);
-        try {
-          const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
-          const ai = new GoogleGenAI({ apiKey });
-          
-          const prompt = `Generate a rigorous practice test with 10 multiple-choice questions.
-          Target: ${selectedTest.name} (${selectedDifficulty} level).
-          Type: ${selectedTest.type === 'language' ? 'General Language Proficiency' : 'Job-Specific Technical Proficiency'}.
-          
-          Provide questions that are logical, challenging, and appropriate for the ${selectedDifficulty} level.
-          Return ONLY a JSON array of objects with this structure:
-          [{ "id": number, "question": "string", "options": ["string", "string", "string", "string"], "correct": number (0-3 index) }]`;
+try {
+      const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
+      const ai = new GoogleGenAI({ apiKey });
 
-         const response = await ai.models.generateContent({
-  model: "gemini-1.5-flash", // Burayı kontrol et
-  contents: prompt
-});
-          
-          const text = response.text || "[]";
-          const jsonMatch = text.match(/\[.*\]/s);
-          if (jsonMatch) {
-            setDynamicQuestions(JSON.parse(jsonMatch[0]));
-          }
-        } catch (err) {
-          console.error("Failed to generate questions:", err);
-          // Fallback to minimal mock if AI fails
-          setDynamicQuestions(Array(10).fill(0).map((_, i) => ({
-             id: i,
-             question: `Error generating AI question. Contact support.`,
-             options: ['A', 'B', 'C', 'D'],
-             correct: 0
-          })));
-        } finally {
+      const prompt = `Generate a rigorous practice test with 10 multiple-choice questions.
+Target: ${selectedTest.name} (${selectedDifficulty} level).
+Type: ${selectedTest.type === 'language' ? 'General Language Proficiency' : 'Job-Specific Technical Proficiency'}.
+
+Provide questions that are logical, challenging, and appropriate for the ${selectedDifficulty} level.
+Return ONLY a JSON array of objects with this structure:
+[{ "id": number, "question": "string", "options": ["string", "string", "string", "string"], "correct": number (0-3 index) }]`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-1.5-flash",
+        contents: prompt
+      });
+
+      const text = await response.text(); 
+      const cleanJson = text.replace(/```json/g, "").replace(/```/g, "").trim();
+      const jsonMatch = cleanJson.match(/\[.*\]/s);
+
+      if (jsonMatch) {
+        setDynamicQuestions(JSON.parse(jsonMatch[0]));
+      }
+    } catch (err) {
+      console.error("Failed to generate questions:", err);
+      setDynamicQuestions(Array(10).fill(0).map((_, i) => ({
+        id: i,
+        question: `Error generating AI question. Contact support.`,
+        options: ['A', 'B', 'C', 'D'],
+        correct: 0
+      })));
+    }
+        finally {
           setGenerating(false);
         }
       }
