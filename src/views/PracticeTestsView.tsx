@@ -25,7 +25,7 @@ import {
   Cpu,
   Award
 } from 'lucide-react';
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { View } from '../types';
 import PolyCompanion from '../components/PolyCompanion';
 
@@ -81,10 +81,11 @@ export default function PracticeTestsView({
         setGenerating(true);
 try {
      const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+  if (!apiKey) throw new Error("API Key bulunamadı!");
       
       // 1. SDK'yı sarı uyarıyı giderecek şekilde tek parametreyle başlatıyoruz
       // For Vite, use import.meta.env.VITE_GEMINI_API_KEY
-const genAI = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY);
+const genAI = new GoogleGenerativeAI(apiKey);
 
       const prompt = `Generate a rigorous practice test with 10 multiple-choice questions.
 Target: ${selectedTest.name} (${selectedDifficulty} level).
