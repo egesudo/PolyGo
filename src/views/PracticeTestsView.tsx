@@ -103,12 +103,6 @@ try {
 } finally {
   setGenerating(false);
 }
-        finally {
-          setGenerating(false);
-        }
-      }
-    }
-
     if (step === 'interface') {
       generateQuestions();
     } else if (step !== 'interface' && step !== 'results') {
