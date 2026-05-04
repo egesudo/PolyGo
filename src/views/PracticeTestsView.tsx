@@ -102,6 +102,8 @@ try {
   console.error('Failed to generate questions:', err);
 } finally {
   setGenerating(false);
+   }
+   }
 }
     if (step === 'interface') {
       generateQuestions();
