@@ -25,7 +25,7 @@ import {
   Cpu,
   Award
 } from 'lucide-react';
-import { GoogleGenerativeAI } from "@google/generative-ai";
+
 import { View } from '../types';
 import PolyCompanion from '../components/PolyCompanion';
 
@@ -80,46 +80,29 @@ export default function PracticeTestsView({
       if (step === 'interface' && selectedTest && dynamicQuestions.length === 0) {
         setGenerating(true);
 try {
-     const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-  if (!apiKey) throw new Error("API Key bulunamadı!");
-      
-      // 1. SDK'yı sarı uyarıyı giderecek şekilde tek parametreyle başlatıyoruz
-      // For Vite, use import.meta.env.VITE_GEMINI_API_KEY
-const genAI = new GoogleGenerativeAI(apiKey);
+  const response = await fetch('/api/generate-questions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      testName: selectedTest.name,
+      testType: selectedTest.type,
+      difficulty: selectedDifficulty,
+    }),
+  });
 
-      const prompt = `Generate a rigorous practice test with 10 multiple-choice questions.
-Target: ${selectedTest.name} (${selectedDifficulty} level).
-Type: ${selectedTest.type === 'language' ? 'General Language Proficiency' : 'Job-Specific Technical Proficiency'}.
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.error || 'Sunucu hatası');
+  }
 
-Provide questions that are logical, challenging, and appropriate for the ${selectedDifficulty} level.
-Return ONLY a JSON array of objects with this structure:
-[{ "id": number, "question": "string", "options": ["string", "string", "string", "string"], "correct": number (0-3 index) }]`;
+  const data = await response.json();
+  setDynamicQuestions(data.questions);
 
-      // 2. getGenerativeModel fonksiyonunu genAI objesi üzerinden çağırıyoruz
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-      
-      const result = await model.generateContent(prompt);
-      const response = await result.response;
-      
-      // 3. text() fonksiyonu yeni sürümlerde doğrudan string döndürür
-      const text = response.text() || "[]"; 
-
-      // 4. JSON temizleme ve parse işlemi
-      const cleanJson = text.replace(/```json/g, "").replace(/```/g, "").trim();
-      const jsonMatch = cleanJson.match(/\[.*\]/s);
-
-      if (jsonMatch) {
-        setDynamicQuestions(JSON.parse(jsonMatch[0]));
-      }
-    } catch (err) {
-      console.error("Failed to generate questions:", err);
-      setDynamicQuestions(Array(10).fill(0).map((_, i) => ({
-        id: i,
-        question: `Error generating AI question. Contact support.`,
-        options: ['A', 'B', 'C', 'D'],
-        correct: 0
-      })));
-    }
+} catch (err) {
+  console.error('Failed to generate questions:', err);
+} finally {
+  setGenerating(false);
+}
         finally {
           setGenerating(false);
         }
