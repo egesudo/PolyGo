@@ -315,41 +315,54 @@ export default function WorldExplorerView({ session, navigate, updateStatsWithXP
   const handleFinishQuiz = async () => {
     if (!currentArticle) return;
     
-    let correct = 0;
-    selectedAnswers.forEach((ans, idx) => {
-      if (ans === currentArticle.quiz[idx].correctAnswer) correct++;
-    });
+    console.log("Finishing quiz for", selectedCountry?.name);
     
-    const results = {
-      correct,
-      wrong: currentArticle.quiz.length - correct,
-      score: Math.round((correct / currentArticle.quiz.length) * 100),
-      show: true,
-      answers: selectedAnswers
-    };
-    
-    setQuizResults(results);
-    setQuizActive(false);
-    
-    // Mark as explored if score is > 60%
-    if (results.score >= 60 && session?.user && selectedCountry) {
-      const alreadyExplored = exploredCountries.includes(selectedCountry.code);
+    try {
+      let correct = 0;
+      selectedAnswers.forEach((ans, idx) => {
+        if (ans === currentArticle.quiz[idx].correctAnswer) correct++;
+      });
       
-      if (!alreadyExplored) {
-        const { error } = await supabase
-          .from('user_exploration')
-          .upsert({
-            user_id: session.user.id,
-            country_code: selectedCountry.code,
-            is_explored: true,
-            quiz_score: results.score
-          });
-          
-        if (!error) {
-          setExploredCountries(prev => [...prev, selectedCountry.code]);
-          updateStatsWithXP(100);
+      const results = {
+        correct,
+        wrong: currentArticle.quiz.length - correct,
+        score: Math.round((correct / currentArticle.quiz.length) * 100),
+        show: true,
+        answers: [...selectedAnswers]
+      };
+      
+      console.log("Quiz Results:", results);
+      
+      setQuizResults(results);
+      setQuizActive(false);
+      
+      // Mark as explored if score is > 60%
+      if (results.score >= 60 && session?.user && selectedCountry) {
+        const alreadyExplored = exploredCountries.includes(selectedCountry.code);
+        
+        if (!alreadyExplored) {
+          console.log("Marking country as explored:", selectedCountry.code);
+          const { error } = await supabase
+            .from('user_exploration')
+            .upsert({
+              user_id: session.user.id,
+              country_code: selectedCountry.code,
+              is_explored: true,
+              quiz_score: results.score
+            });
+            
+          if (error) {
+            console.error("Supabase Exploration Error:", error);
+          } else {
+            setExploredCountries(prev => [...prev, selectedCountry.code]);
+            updateStatsWithXP(100);
+          }
         }
       }
+    } catch (err) {
+      console.error("Critical error in handleFinishQuiz:", err);
+      // Ensure we still show results if possible
+      setQuizActive(false);
     }
   };
 
@@ -501,21 +514,37 @@ export default function WorldExplorerView({ session, navigate, updateStatsWithXP
                 <motion.g
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
+                  whileHover={{ scale: 1.2 }}
                   transition={{ type: 'spring', stiffness: 260, damping: 20 }}
                   onClick={() => handleCountryClick(country)}
                   className="cursor-pointer"
                 >
-                  <circle r={12} fill="white" stroke="#000" strokeWidth={2} />
+                  <circle r={14} fill="white" stroke="#000" strokeWidth={2} shadow-md />
                   <image
-                    href={`https://flagcdn.com/w40/${country.iso2}.png`}
-                    x="-8"
-                    y="-8"
-                    width="16"
-                    height="16"
+                    href={`https://flagcdn.com/w80/${country.iso2}.png`}
+                    x="-10"
+                    y="-10"
+                    width="20"
+                    height="20"
                     className="rounded-sm"
+                    preserveAspectRatio="xMidYMid slice"
                   />
+                  <text
+                    textAnchor="middle"
+                    y="28"
+                    style={{ 
+                      fontSize: "10px", 
+                      fontFamily: "var(--font-game), sans-serif", 
+                      fontWeight: "black",
+                      textTransform: "uppercase",
+                      fill: "#1E293B",
+                      pointerEvents: "none"
+                    }}
+                  >
+                    {country.name}
+                  </text>
                   {exploredCountries.includes(country.code) && (
-                    <circle cx="8" cy="-8" r="4" fill="#10B981" stroke="white" strokeWidth="1" />
+                    <circle cx="12" cy="-12" r="5" fill="#10B981" stroke="white" strokeWidth="2" />
                   )}
                 </motion.g>
               </Marker>
