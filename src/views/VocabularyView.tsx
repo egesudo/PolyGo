@@ -192,6 +192,7 @@ try {
 } finally {
   setGenerating(false);
 }
+  };
 
   const parsedReading = readingText ? JSON.parse(readingText) : null;
 
