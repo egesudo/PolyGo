@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, X, Plus, Trash2, Sparkles, CheckCircle2, BookMarked, ArrowRight } from 'lucide-react';
-
+import { GoogleGenAI, Type } from "@google/genai";
 import { supabase } from '../supabaseClient';
 import { LANGUAGES } from '../data';
 import { View } from '../types';
@@ -167,31 +167,52 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
     const selectedWords = words.filter(w => selectedWordIds.includes(w.id)).map(w => w.word);
     const language = words.find(w => selectedWordIds.includes(w.id))?.language || 'English';
 
-try {
-  const response = await fetch('/api/generate-reading', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      selectedWords,
-      language,
-      difficulty,
-    }),
-  });
+    try {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        throw new Error("Gemini API key is missing. Please check your environment variables.");
+      }
+      const ai = new GoogleGenAI({ apiKey });
+      
+      const prompt = `Generate a reading content in ${language} at ${difficulty} level. 
+      The content MUST include these vocabulary words: ${selectedWords.join(', ')}.
+      Format the output as a JSON object with:
+      - title: A catchy title
+      - story: The main reading text (around 150-200 words)
+      - translations: A small list of the target words with their meanings in English.`;
 
-  if (!response.ok) {
-    const err = await response.json();
-    throw new Error(err.error || 'Sunucu hatası');
-  }
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              title: { type: Type.STRING },
+              story: { type: Type.STRING },
+              translations: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    word: { type: Type.STRING },
+                    meaning: { type: Type.STRING }
+                  }
+                }
+              }
+            }
+          }
+        }
+      });
 
-  const data = await response.json();
-  setReadingText(JSON.stringify(data.reading));
-
-} catch (err) {
-  console.error("AI Generation failed:", err);
-  alert("Failed to generate reading text. Please try again.");
-} finally {
-  setGenerating(false);
-}
+      setReadingText(response.text);
+    } catch (err) {
+      console.error("AI Generation failed:", err);
+      alert("Failed to generate reading text. Please try again.");
+    } finally {
+      setGenerating(false);
+    }
   };
 
   const parsedReading = readingText ? JSON.parse(readingText) : null;

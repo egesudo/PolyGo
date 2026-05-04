@@ -65,10 +65,11 @@ import { PricingView } from './views/PricingView';
 import { PackagesView } from './views/PackagesView';
 import { GiftsView } from './views/GiftsView';
 import PracticeTestsView from './views/PracticeTestsView';
+import WorldExplorerView from './views/WorldExplorerView';
 
 import { LEGAL_CONTENT } from './data/legal';
 
-type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary' | 'pricing' | 'packages' | 'gifts' | 'about' | 'contact';
+type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary' | 'pricing' | 'packages' | 'gifts' | 'about' | 'contact' | 'explorer';
 
 // --- CONFIGURATION ---
 
@@ -88,9 +89,10 @@ export default function App() {
   const [retrievalStats, setRetrievalStats] = useState({ 
     correct: 0, 
     total: 0, 
-    xp: 240, 
-    streak: 3,
-    level: 2
+    xp: 0, 
+    streak: 0,
+    level: 1,
+    tokens: 50
   });
 
   const xpPerLevel = 500;
@@ -104,24 +106,50 @@ export default function App() {
       if (leveledUp || (missionComplete && xpGain > 0)) {
         setIsPolyCelebrating(true);
         setTimeout(() => setIsPolyCelebrating(false), 5000);
+        if (leveledUp) setPolyStatus('levelUp');
       }
 
-      return {
+      const newState = {
         ...prev,
         xp: newXP,
         level: newLevel,
         streak: missionComplete ? prev.streak + 1 : prev.streak
       };
+
+      // Persist to Supabase if session exists
+      if (session?.user) {
+        supabase.from('profiles')
+          .update({ 
+            xp: newState.xp, 
+            level: newState.level, 
+            streak: newState.streak,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', session.user.id)
+          .then(({ error }) => {
+            if (error) console.error("Error updating profile:", error.message);
+          });
+      }
+
+      return newState;
     });
   };
   
-  // Mock user usage state (would be from DB in real app)
+  // User state for UI (mirrors profile)
   const [userState, setUserState] = useState({
-    tokens: 50, // Welcome tokens 2x registration
+    tokens: 50,
     freeTrialsRemaining: 2,
     subscription: null,
     enrolledLanguages: ['English']
   });
+
+  // Sync userState with retrievalStats
+  useEffect(() => {
+    setUserState(prev => ({
+      ...prev,
+      tokens: retrievalStats.tokens
+    }));
+  }, [retrievalStats.tokens]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -172,6 +200,55 @@ export default function App() {
       subscription.unsubscribe();
     };
   }, [view]);
+
+  // Handle Profile loading/creation
+  useEffect(() => {
+    if (session?.user) {
+      const fetchProfile = async () => {
+        try {
+          const { data, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', session.user.id)
+            .single();
+          
+          if (error && (error.code === 'PGRST116' || error.message.includes('No rows found'))) {
+            // Create user profile if doesn't exist
+            const initialProfile = {
+              id: session.user.id,
+              xp: 0,
+              level: 1,
+              streak: 0,
+              tokens: 50
+            };
+            const { error: insertError } = await supabase.from('profiles').insert([initialProfile]);
+            if (!insertError) {
+              setRetrievalStats({
+                correct: 0,
+                total: 0,
+                xp: initialProfile.xp,
+                streak: initialProfile.streak,
+                level: initialProfile.level,
+                tokens: initialProfile.tokens
+              });
+            }
+          } else if (data) {
+            setRetrievalStats({
+              correct: 0,
+              total: 0,
+              xp: data.xp,
+              streak: data.streak,
+              level: data.level,
+              tokens: data.tokens || 50
+            });
+          }
+        } catch (err) {
+          console.error("Profile fetch error:", err);
+        }
+      };
+      fetchProfile();
+    }
+  }, [session]);
 
   const navigate = async (newView: View) => {
     setView(newView);
@@ -280,6 +357,7 @@ export default function App() {
             <button onClick={() => navigate('browse')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'browse' ? 'text-primary' : 'text-slate-600'}`}>Tutors</button>
             <div className="h-4 w-px bg-slate-200 opacity-50 -mx-1"></div>
             <button onClick={() => navigate('practice-tests')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'practice-tests' ? 'text-primary' : 'text-slate-600'}`}>Practice Test & Conversation</button>
+            <button onClick={() => navigate('explorer')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'explorer' ? 'text-primary' : 'text-slate-600'}`}>World Explorer</button>
             <button onClick={() => navigate('vocabulary')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'vocabulary' ? 'text-primary' : 'text-slate-600'}`}>My Vocabulary</button>
             <div className="h-4 w-px bg-slate-200 opacity-50 -mx-1"></div>
             <button onClick={() => navigate('pricing')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'pricing' ? 'text-primary' : 'text-slate-600'}`}>Pricing</button>
@@ -331,6 +409,7 @@ export default function App() {
                 <button onClick={() => navigate('home')} className="text-left text-lg font-semibold text-slate-900">Home</button>
                 <button onClick={() => navigate('browse')} className="text-left text-lg font-semibold text-slate-900">Browse Tutors</button>
                 <button onClick={() => navigate('practice-tests')} className="text-left text-lg font-semibold text-slate-900">Practice Test & Conversation</button>
+                <button onClick={() => navigate('explorer')} className="text-left text-lg font-semibold text-slate-900">World Explorer</button>
                 {session && <button onClick={() => navigate('vocabulary')} className="text-left text-lg font-semibold text-slate-900">My Vocabulary</button>}
                 {session && <button onClick={() => navigate('dashboard')} className="text-left text-lg font-semibold text-slate-900">My Dashboard</button>}
                 {session ? (
@@ -373,6 +452,13 @@ export default function App() {
               view={view}
               isAiProcessing={isAiProcessing}
               polyStatus={polyStatus}
+            />
+          )}
+          {view === 'explorer' && (
+            <WorldExplorerView 
+              session={session} 
+              navigate={navigate} 
+              updateStatsWithXP={updateStatsWithXP}
             />
           )}
           {view === 'vocabulary' && (

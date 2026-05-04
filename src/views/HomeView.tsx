@@ -104,26 +104,56 @@ export function HomeView({ navigate, onBook, userState }: HomeViewProps) {
                 </div>
               </div>
 
-              {/* MISSION MINI-TEASER (Gamified but small) */}
+              {/* MISSION HUB PROMINENT CTA */}
               <motion.div 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
                 onClick={() => navigate('practice-tests')}
-                className="bg-white p-6 border border-slate-200 rounded-3xl shadow-sm flex items-center gap-6 cursor-pointer hover:border-game-purple group transition-all"
+                className="bg-slate-900 p-8 border-4 border-black shadow-game flex flex-col sm:flex-row items-center gap-8 cursor-pointer hover:translate-x-1 hover:translate-y-1 hover:shadow-none bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] group transition-all"
               >
-                 <div className="w-16 h-16 bg-game-purple rounded-2xl flex items-center justify-center border-4 border-black group-hover:scale-105 transition-transform">
-                    <Play fill="white" size={24} className="text-white ml-1" />
+                 <div className="w-20 h-20 bg-game-purple border-4 border-white flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                    <Zap className="text-white" size={40} fill="currentColor" />
                  </div>
-                 <div>
-                    <div className="flex items-center gap-2 mb-1">
-                       <span className="bg-game-yellow text-black text-[8px] font-game px-2 py-0.5 border-2 border-black">LIVE</span>
-                       <h4 className="text-sm font-game text-slate-900 uppercase">AI Writing Mission</h4>
+                 <div className="text-center sm:text-left flex-grow">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 mb-2">
+                       <span className="bg-game-pink text-white text-[10px] font-game px-2 py-1 border-2 border-white uppercase italic">NEW SYSTEM</span>
+                       <span className="bg-game-yellow text-black text-[10px] font-game px-2 py-1 border-2 border-black">LIVE</span>
                     </div>
-                    <p className="text-[10px] font-pixel text-slate-400 uppercase tracking-widest">Level Up your professional tone v2.0</p>
+                    <h4 className="text-2xl font-game text-white uppercase italic tracking-tighter mb-1">AI WRITING MISSIONS</h4>
+                    <p className="text-[10px] font-pixel text-slate-400 uppercase tracking-[0.2em] leading-relaxed">
+                       42 Languages • 12+ Professional Roles • Dynamic Difficulty
+                    </p>
                  </div>
-                 <div className="ml-auto">
-                    <ArrowRight size={20} className="text-slate-200 group-hover:text-game-purple group-hover:translate-x-1 transition-all" />
+                 <div className="flex flex-col items-center gap-2">
+                    <div className="px-6 py-3 bg-white text-black font-game text-xs uppercase border-2 border-black">ENTER HUB</div>
+                    <span className="text-[8px] font-pixel text-game-yellow uppercase animate-pulse">Scanning Grid...</span>
+                 </div>
+              </motion.div>
+
+              {/* WORLD EXPLORER PROMINENT CTA */}
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                onClick={() => navigate('explorer')}
+                className="bg-primary p-8 border-4 border-black shadow-game flex flex-col sm:flex-row items-center gap-8 cursor-pointer hover:translate-x-1 hover:translate-y-1 hover:shadow-none group mt-6 transition-all"
+              >
+                 <div className="w-20 h-20 bg-white border-4 border-primary flex items-center justify-center shrink-0 group-hover:rotate-12 transition-transform">
+                    <Globe className="text-primary" size={40} />
+                 </div>
+                 <div className="text-center sm:text-left flex-grow">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 mb-2">
+                       <span className="bg-white text-primary text-[10px] font-game px-2 py-1 border-2 border-primary uppercase italic tracking-tighter">NEW FEATURE</span>
+                       <span className="bg-game-yellow text-black text-[10px] font-game px-2 py-1 border-2 border-black">EXPLORE</span>
+                    </div>
+                    <h4 className="text-2xl font-game text-white uppercase italic tracking-tighter mb-1">WORLD EXPLORER</h4>
+                    <p className="text-[10px] font-pixel text-blue-100 uppercase tracking-[0.2em] leading-relaxed">
+                       Interactive Culture Study • PolyQuiz • Earn XP 🌍
+                    </p>
+                 </div>
+                 <div className="flex flex-col items-center gap-2">
+                    <div className="px-6 py-3 bg-white text-primary font-game text-xs uppercase border-2 border-primary">LAUNCH MAP</div>
                  </div>
               </motion.div>
             </div>

@@ -13,7 +13,9 @@ import {
   Clock, 
   FileText,
   BarChart3,
-  Zap
+  Zap,
+  Star,
+  MessageSquare
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { View } from '../types';
@@ -26,6 +28,8 @@ export default function DashboardView({ session, navigate, userState, setUserSta
   const [goals, setGoals] = useState<any[]>([]);
   const [lessons, setLessons] = useState<any[]>([]);
   const [testResults, setTestResults] = useState<any[]>([]);
+  const [missions, setMissions] = useState<any[]>([]);
+  const [retrievalSessions, setRetrievalSessions] = useState<any[]>([]);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [errorStatus, setErrorStatus] = useState<string | null>(null);
@@ -54,32 +58,21 @@ export default function DashboardView({ session, navigate, userState, setUserSta
         supabase.from('learning_goals').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
         supabase.from('lessons').select('*').eq('user_id', user.id).order('scheduled_at', { ascending: true }),
         supabase.from('test_results').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
-        supabase.from('profiles').select('*').eq('id', user.id).single()
+        supabase.from('profiles').select('*').eq('id', user.id).single(),
+        supabase.from('mission_logs').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
+        supabase.from('retrieval_sessions').select('*, retrieval_scenarios(*)').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5)
       ];
 
       const results = await Promise.all(fetchActions);
       
-      let res403 = false;
-      results.forEach((res) => {
-        if (res.error && (res.error.code === '42501' || res.error.message.includes('permission denied'))) {
-          res403 = true;
-        }
-      });
-
-      if (res403) {
-        console.warn("403 Detected. Attempting session refresh...");
-        await supabase.auth.refreshSession();
-      }
-
-      const [goalsRes, lessonsRes, testRes, profileRes] = results;
-
-      if (goalsRes.error) console.error("Goals error:", goalsRes.error);
-      if (lessonsRes.error) console.error("Lessons error:", lessonsRes.error);
+      const [goalsRes, lessonsRes, testRes, profileRes, missionsRes, retrievalRes] = results;
 
       if (goalsRes.data) setGoals(goalsRes.data);
       if (lessonsRes.data) setLessons(lessonsRes.data);
       if (testRes.data) setTestResults(testRes.data);
       if (profileRes.data) setProfile(profileRes.data);
+      if (missionsRes.data) setMissions(missionsRes.data);
+      if (retrievalRes.data) setRetrievalSessions(retrievalRes.data);
 
       if (!goalsRes.data && !lessonsRes.data && !testRes.data) {
         setErrorStatus("Failed to load some dashboard data. Please check your connection.");
@@ -144,12 +137,12 @@ export default function DashboardView({ session, navigate, userState, setUserSta
   const upcomingLessons = lessons.filter(l => l.status === 'upcoming');
   const totalHours = completedLessons.reduce((acc, curr) => acc + Number(curr.duration_hours), 0);
 
-  const stats = [
-    { label: 'Lessons Completed', value: completedLessons.length.toString(), icon: <BookOpen className="text-blue-600" />, color: 'bg-blue-50' },
-    { label: 'Tokens Balance', value: userState.tokens.toString(), icon: <Coins className="text-yellow-600" />, color: 'bg-yellow-50' },
-    { label: 'Free Trials', value: userState.freeTrialsRemaining.toString(), icon: <Timer className="text-emerald-600" />, color: 'bg-emerald-50' },
-    { label: 'Current Level', value: profile?.current_level || 'A1', icon: <Award className="text-amber-600" />, color: 'bg-amber-50' },
-  ];
+    const stats = [
+      { label: 'Lessons Completed', value: completedLessons.length.toString(), icon: <BookOpen className="text-blue-600" />, color: 'bg-blue-50' },
+      { label: 'TOTAL XP', value: profile?.xp?.toString() || '0', icon: <Zap className="text-game-pink" />, color: 'bg-game-purple/10' },
+      { label: 'Current Level', value: `LVL ${profile?.level || 1}`, icon: <Award className="text-amber-600" />, color: 'bg-amber-50' },
+      { label: 'Tokens Balance', value: profile?.tokens?.toString() || '50', icon: <Coins className="text-yellow-600" />, color: 'bg-yellow-50' },
+    ];
 
   if (loading && !goals.length) {
     return (
@@ -374,6 +367,59 @@ export default function DashboardView({ session, navigate, userState, setUserSta
 
           <div className="space-y-6">
             <h2 className="text-2xl font-black text-slate-900 flex items-center gap-3">
+              <Star className="text-game-pink" />
+              Recent AI Missions
+            </h2>
+            <div className="space-y-4">
+              {missions.length === 0 && retrievalSessions.length === 0 && (
+                <div className="text-center py-8 text-slate-400 text-sm font-medium border-2 border-dashed border-slate-100 rounded-2xl">
+                  No missions or retrieval sessions yet.
+                </div>
+              )}
+              
+              {/* Mission Logs */}
+              {missions.map((mission) => (
+                <div key={mission.id} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between group">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center text-game-purple">
+                      <Target size={18} />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-slate-900">{mission.mission_title}</div>
+                      <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Mission • {new Date(mission.created_at).toLocaleDateString()}</div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-black text-game-purple">+{mission.xp_earned} XP</div>
+                  </div>
+                </div>
+              ))}
+
+              {/* Retrieval Sessions */}
+              {retrievalSessions.map((retrieval) => (
+                <div key={retrieval.id} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between group">
+                   <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-primary">
+                      <MessageSquare size={18} />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-slate-900">{retrieval.retrieval_scenarios?.title || 'Retrieval Session'}</div>
+                      <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Retrieval • {new Date(retrieval.created_at).toLocaleDateString()}</div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className={`text-xs font-bold uppercase ${retrieval.status === 'completed' ? 'text-emerald-500' : 'text-amber-500'}`}>
+                      {retrieval.status}
+                    </div>
+                    {retrieval.status === 'completed' && <div className="text-[10px] font-black text-slate-400">+25 XP</div>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            <h2 className="text-2xl font-black text-slate-900 flex items-center gap-3">
               <BarChart3 className="text-primary" />
               Recent Test Results
             </h2>
@@ -396,8 +442,8 @@ export default function DashboardView({ session, navigate, userState, setUserSta
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className={`text-lg font-black ${result.score >= 80 ? 'text-emerald-500' : result.score >= 50 ? 'text-amber-500' : 'text-rose-500'}`}>
-                      {result.score}%
+                    <div className={`text-lg font-black ${result.success_rate >= 80 ? 'text-emerald-500' : result.success_rate >= 50 ? 'text-amber-500' : 'text-rose-500'}`}>
+                      {result.success_rate}%
                     </div>
                   </div>
                 </div>

@@ -11,6 +11,7 @@ import {
   Brain,
   Rocket,
   Star,
+  Search,
   X,
   Globe,
   Briefcase,
@@ -25,9 +26,11 @@ import {
   Cpu,
   Award
 } from 'lucide-react';
-
+import { GoogleGenAI } from "@google/genai";
 import { View } from '../types';
 import PolyCompanion from '../components/PolyCompanion';
+
+import { supabase } from '../supabaseClient';
 
 interface PracticeTestsViewProps {
   session: any;
@@ -54,8 +57,8 @@ export default function PracticeTestsView({
   isAiProcessing,
   polyStatus
 }: PracticeTestsViewProps) {
-  const [step, setStep] = useState<'landing' | 'selection' | 'interface' | 'results' | 'retrieval-difficulty' | 'retrieval-selection' | 'retrieval-role' | 'retrieval-scenarios' | 'retrieval-interface'>('landing');
-  const [mode, setMode] = useState<'tests' | 'retrieval'>('tests');
+  const [step, setStep] = useState<'landing' | 'selection' | 'assessment-interface' | 'results' | 'retrieval-difficulty' | 'retrieval-selection' | 'retrieval-role' | 'retrieval-scenarios' | 'mission-interface' | 'writing-selection' | 'writing-interface'>('landing');
+  const [mode, setMode] = useState<'tests' | 'retrieval' | 'writing'>('tests');
   const [selectedTest, setSelectedTest] = useState<any>(null);
   const [selectedRole, setSelectedRole] = useState<any>(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
@@ -77,50 +80,127 @@ export default function PracticeTestsView({
   // Practice Test Generation Effect
   React.useEffect(() => {
     async function generateQuestions() {
-      if (step === 'interface' && selectedTest && dynamicQuestions.length === 0) {
+      if (step === 'assessment-interface' && selectedTest && dynamicQuestions.length === 0) {
         setGenerating(true);
-try {
-  const response = await fetch('/api/generate-questions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      testName: selectedTest.name,
-      testType: selectedTest.type,
-      difficulty: selectedDifficulty,
-    }),
-  });
+        try {
+          const apiKey = process.env.GEMINI_API_KEY;
+          if (!apiKey) throw new Error("API Key missing");
+          const ai = new GoogleGenAI({ apiKey });
+          
+          const prompt = `Generate a rigorous practice test with 10 multiple-choice questions.
+          Target: ${selectedTest.name} (${selectedDifficulty} level).
+          Type: ${selectedTest.type === 'language' ? 'General Language Proficiency' : 'Job-Specific Technical Proficiency'}.
+          
+          Provide questions that are logical, challenging, and strictly appropriate for the ${selectedDifficulty} level.
+          Return ONLY a JSON array of objects with this structure:
+          [{ "id": number, "question": "string", "options": ["string", "string", "string", "string"], "correct": number (0-3 index) }]`;
 
-  if (!response.ok) {
-    const err = await response.json();
-    throw new Error(err.error || 'Sunucu hatası');
-  }
+          const response = await ai.models.generateContent({
+             model: "gemini-3-flash-preview",
+             contents: [{ role: 'user', parts: [{ text: prompt }] }]
+          });
+          const text = response.text || "[]";
+          const jsonMatch = text.match(/\[.*\]/s);
+          if (jsonMatch) {
+            setDynamicQuestions(JSON.parse(jsonMatch[0]));
+          }
+        } catch (err) {
+          console.error("Failed to generate questions:", err);
+          // Fallback to minimal mock if AI fails
+          setDynamicQuestions(Array(10).fill(0).map((_, i) => ({
+             id: i,
+             question: `Error generating AI question. Contact support.`,
+             options: ['A', 'B', 'C', 'D'],
+             correct: 0
+          })));
+        } finally {
+          setGenerating(false);
+        }
+      }
+    }
 
-  const data = await response.json();
-  setDynamicQuestions(data.questions);
-
-} catch (err) {
-  console.error('Failed to generate questions:', err);
-} finally {
-  setGenerating(false);
-   }
-   }
-}
-    if (step === 'interface') {
+    if (step === 'assessment-interface') {
       generateQuestions();
-    } else if (step !== 'interface' && step !== 'results') {
+    } else if (step !== 'results') {
       setDynamicQuestions([]);
       setCurrentQuestionIndex(0);
     }
   }, [step, selectedTest, selectedDifficulty]);
 
-  // Retrieval states
+  const [dbScenarios, setDbScenarios] = useState<any[]>([]);
+  const [aiScenarios, setAiScenarios] = useState<any[]>([]);
+  const [isGeneratingMissions, setIsGeneratingMissions] = useState(false);
+  
+  const generateMissions = async (isRegeneration = false) => {
+    setIsGeneratingMissions(true);
+    setGenerating(true);
+    if (isRegeneration) setAiScenarios([]);
+    
+    try {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) throw new Error("API Key missing");
+      const ai = new GoogleGenAI({ apiKey });
+      
+      const roleContext = retrievalConfig.path === 'job' ? `Role: ${selectedRole?.name}` : 'General Path (Daily/Social)';
+      const prompt = `Generate 3 diverse and engaging practice conversation scenarios for a language learning app.
+      
+      Language: ${retrievalConfig.language}
+      Level: ${retrievalConfig.level} (use CEFR codes like A1, B1, C1 in the output)
+      Track: ${retrievalConfig.path === 'job' ? 'Professional' : 'Social/Daily'}
+      ${roleContext}
+      
+      Return ONLY a JSON array of objects with this structure:
+      [{ 
+        "id": "ai-gen-" + Date.now() + Math.random(), 
+        "title": "Short catchy title", 
+        "description": "2-sentence mission objective/scenario description", 
+        "path": "${retrievalConfig.path === 'job' ? 'Job' : 'Direct'}", 
+        "role": "${selectedRole?.name || ''}", 
+        "difficulty": "${retrievalConfig.level}", 
+        "xp_reward": 50 
+      }]
+      
+      Make sure the scenarios are relevant to the selected role/track and level.`;
+
+      const response = await ai.models.generateContent({
+         model: "gemini-3-flash-preview",
+         contents: [{ role: 'user', parts: [{ text: prompt }] }]
+      });
+      
+      const text = response.text || "[]";
+      const jsonMatch = text.match(/\[.*\]/s);
+      if (jsonMatch) {
+        const missions = JSON.parse(jsonMatch[0]);
+        setAiScenarios(prev => isRegeneration ? missions : [...prev, ...missions]);
+      }
+    } catch (err) {
+      console.error("Failed to generate AI missions:", err);
+    } finally {
+      setIsGeneratingMissions(false);
+      setGenerating(false);
+    }
+  };
+
+  // Fetch scenarios from DB
+  React.useEffect(() => {
+    async function fetchScenarios() {
+      const { data, error } = await supabase
+        .from('retrieval_scenarios')
+        .select('*');
+      if (data) setDbScenarios(data);
+      if (error) console.error("Error fetching scenarios:", error.message);
+    }
+    fetchScenarios();
+  }, []);
+
   const [retrievalConfig, setRetrievalConfig] = useState<{ 
     language: string, 
     languageFlag: string,
     level: string, 
     context: string,
     path: 'direct' | 'job' | null,
-    role: string | null
+    role: string | null,
+    scenario_id?: string
   }>({
     language: 'English',
     languageFlag: '🇬🇧',
@@ -129,6 +209,39 @@ try {
     path: null,
     role: null
   });
+
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+
+  const startMission = async (scenario: any) => {
+    setRetrievalConfig({
+      ...retrievalConfig,
+      context: scenario.title,
+      scenario_id: scenario.id
+    });
+    
+    // Reset dialogue and session states
+    setRetrievalDialogue([]);
+    setMissionXP(0);
+    setRemainingTurns(7);
+    
+    // Create session in DB
+    if (session?.user) {
+      const { data, error } = await supabase
+        .from('retrieval_sessions')
+        .insert([{
+          user_id: session.user.id,
+          scenario_id: scenario.id,
+          turns_remaining: 7
+        }])
+        .select()
+        .single();
+      
+      if (data) setCurrentSessionId(data.id);
+      if (error) console.error("Error creating session:", error.message);
+    }
+    
+    setStep('mission-interface');
+  };
 
   const [retrievalDialogue, setRetrievalDialogue] = useState<any[]>([]);
   const [userRetrievalInput, setUserRetrievalInput] = useState('');
@@ -141,15 +254,26 @@ try {
     setRetrievalDialogue(prev => [...prev, userTurn]);
     setUserRetrievalInput('');
 
+    // Save user log to DB
+    if (currentSessionId) {
+      supabase.from('retrieval_logs').insert([{
+        session_id: currentSessionId,
+        role: 'user',
+        content: userTurn.content
+      }]).then(({ error }) => {
+        if (error) console.error("Error saving user log:", error.message);
+      });
+    }
+
     setMissionXP(prev => prev + 25);
     setRemainingTurns(prev => Math.max(0, prev - 1));
 
     try {
-      const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
+      const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) throw new Error("API Key missing");
-       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const ai = new GoogleGenAI({ apiKey });
 
+      const isFinalTurn = remainingTurns <= 1;
 
       const prompt = `Act as a realistic character in a two-person conversation for this language practice scenario.
       Scenario: ${retrievalConfig.context}. 
@@ -158,43 +282,87 @@ try {
       
       The user is your conversation partner. 
       Stay in character. Use natural, conversational language appropriate for the ${retrievalConfig.level} level.
+      Keep your response relatively short so the user isn't overwhelmed.
       Provide your response in the target language.
       
-      Also, provide 3 "ALTERNATIVE_ANSWERS" (hints) that the user could use next.
+      ${isFinalTurn ? 'CRITICAL: This is the FINAL turn of the conversation. Please wrap up the conversation naturally and say goodbye or give a concluding remark.' : 'Also, provide 3 "ALTERNATIVE_ANSWERS" (hints). Keep these hints EXTREMELY short (1-3 words), very simple, and relaxed.'}
       
       Format your response as:
       NPC: [Response text]
       FEEDBACK: [Brief correction or "Perfect!" if correct]
       XP_AWARDED: [10-30 based on quality]
-      HINTS: [Hint 1] | [Hint 2] | [Hint 3]`;
+      ${isFinalTurn ? '' : 'HINTS: [Hint 1] | [Hint 2] | [Hint 3]'}`;
 
-    const chatHistory = retrievalDialogue.map(d => ({
+      const chatHistory = retrievalDialogue.map(d => ({
         role: d.role === 'ai' ? 'model' : 'user',
         parts: [{ text: d.content }]
       }));
 
-      const result = await model.generateContent({
+      const response = await ai.models.generateContent({
+         model: "gemini-3-flash-preview",
          contents: [
             ...chatHistory,
             { role: 'user', parts: [{ text: userTurn.content + "\n\n" + prompt }] }
          ]
       });
-       const response = await result.response;
-      const text = response.text() || "";
+      const text = response.text || "";
       
       const npcMatch = text.match(/NPC:\s*(.*)/i);
       const content = npcMatch ? npcMatch[1].split('FEEDBACK:')[0].trim() : text.split('FEEDBACK:')[0].trim();
       
-      const hintsMatch = text.match(/HINTS:\s*(.*)/i);
-      if (hintsMatch) {
-        setHints(hintsMatch[1].split('|').map(h => h.trim()));
+      if (!isFinalTurn) {
+        const hintsMatch = text.match(/HINTS:\s*(.*)/i);
+        if (hintsMatch) {
+          setHints(hintsMatch[1].split('|').map(h => h.trim()));
+        }
+      } else {
+        const hintsMatch = text.match(/HINTS:\s*(.*)/i);
+        if (hintsMatch) {
+           setHints(hintsMatch[1].split('|').map(h => h.trim()));
+        } else {
+           setHints([]);
+        }
       }
 
       const aiResponse = { role: 'ai', content };
       setRetrievalDialogue(prev => [...prev, aiResponse]);
       
-      // Update XP
-      updateStatsWithXP(25, true);
+      // Save AI log to DB
+      if (currentSessionId) {
+        supabase.from('retrieval_logs').insert([{
+          user_id: session?.user?.id,
+          session_id: currentSessionId,
+          role: 'ai',
+          content: aiResponse.content
+        }]).then(({ error }) => {
+          if (error) console.error("Error saving AI log:", error.message);
+        });
+        
+        // Update session state
+        const updateData: any = {
+           turns_remaining: Math.max(0, remainingTurns - 1)
+        };
+        
+        if (isFinalTurn) {
+           updateData.status = 'completed';
+        }
+
+        supabase.from('retrieval_sessions').update(updateData).eq('id', currentSessionId).then(({ error }) => {
+           if (error) console.error("Error updating session:", error.message);
+           if (!error && isFinalTurn && session?.user) {
+              // Trigger refresh of profile after XP award from DB
+              localStorage.removeItem(`dashboard_cache_${session.user.id}`);
+           }
+        });
+      }
+
+      if (isFinalTurn) {
+         setPolyStatus('correct');
+         setTimeout(() => {
+            setStep('results');
+         }, 3000);
+      }
+      
       setPolyStatus('correct');
       setTimeout(() => setPolyStatus('idle'), 3000);
 
@@ -308,7 +476,7 @@ try {
                          Standard Tests
                       </button>
                       <button 
-                        onClick={() => { setMode('retrieval'); setStep('retrieval-selection'); }}
+                        onClick={() => { setMode('retrieval'); setRetrievalConfig({...retrievalConfig, level: selectedDifficulty || 'Beginner'}); setStep('retrieval-difficulty'); }}
                         className={`px-10 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${mode === 'retrieval' ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100' : 'text-slate-500 hover:text-slate-700'}`}
                       >
                          AI Writing Missions
@@ -355,7 +523,7 @@ try {
                              disabled={!selectedDifficulty}
                              onClick={() => {
                                 setSelectedTest({ ...item, type: 'language' });
-                                setStep('interface');
+                                setStep('assessment-interface');
                              }}
                              className={`group text-left p-6 bg-white rounded-[40px] border-4 transition-all ${!selectedDifficulty ? 'opacity-50 cursor-not-allowed border-slate-100' : 'border-slate-100 hover:border-primary hover:shadow-2xl hover:translate-y-[-4px]'}`}
                            >
@@ -405,7 +573,7 @@ try {
                              disabled={!selectedDifficulty}
                              onClick={() => {
                                 setSelectedTest({ ...item, type: 'professional' });
-                                setStep('interface');
+                                setStep('assessment-interface');
                              }}
                              className={`group text-left p-6 bg-white rounded-[40px] border-4 transition-all ${!selectedDifficulty ? 'opacity-50 cursor-not-allowed border-slate-100' : 'border-slate-100 hover:border-indigo-600 hover:shadow-2xl hover:translate-y-[-4px]'}`}
                            >
@@ -438,6 +606,163 @@ try {
              </motion.div>
           )}
 
+          {step === 'writing-selection' && (
+             <motion.div 
+               key="writing-selection"
+               initial={{ opacity: 0, y: 20 }}
+               animate={{ opacity: 1, y: 0 }}
+               className="max-w-5xl mx-auto space-y-8"
+             >
+                 {(() => {
+                    const allScenarios = [...dbScenarios, ...aiScenarios];
+                    const filtered = allScenarios.filter(s => s.path?.toLowerCase().includes('direct'));
+                    
+                    return (
+                        <div className="bg-white border-8 border-black p-10 shadow-game space-y-10">
+                            <div className="flex items-center justify-between border-b-4 border-slate-50 pb-6">
+                               <button onClick={() => setStep('selection')} className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-900 transition-colors">← Back to Paths</button>
+                               <div className="flex items-center gap-4">
+                                  {filtered.length > 0 && (
+                                     <button 
+                                       onClick={() => generateMissions(true)}
+                                       disabled={isGeneratingMissions}
+                                       className="text-[10px] font-game text-primary hover:text-primary-dark transition-all flex items-center gap-2 border-2 border-primary px-3 py-1 uppercase active:scale-95"
+                                     >
+                                        <Cpu size={14} className={isGeneratingMissions ? 'animate-spin' : ''} />
+                                        Regenerate with AI
+                                     </button>
+                                  )}
+                                  <div className="text-right">
+                                     <span className="text-[10px] font-game text-slate-400 uppercase tracking-widest block">WRITING MISSIONS</span>
+                                     <span className="text-[10px] font-pixel text-game-pink uppercase">OBJECTIVE ACQUISITION</span>
+                                  </div>
+                               </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
+                               {filtered.length === 0 && !isGeneratingMissions ? (
+                                  <div className="col-span-full p-20 text-center bg-slate-50 border-4 border-dashed border-slate-200 space-y-6">
+                                     <div className="w-20 h-20 bg-white border-4 border-black flex items-center justify-center mx-auto">
+                                        <Zap size={32} className="text-slate-200" />
+                                     </div>
+                                     <div className="space-y-4">
+                                        <span className="font-game text-slate-900 uppercase block">No Direct Missions Found</span>
+                                        <button 
+                                          onClick={() => generateMissions()}
+                                          className="px-8 py-4 bg-primary text-white font-game text-xs uppercase border-4 border-black shadow-game"
+                                        >
+                                           Generate Missions
+                                        </button>
+                                     </div>
+                                  </div>
+                               ) : (
+                                  filtered.map((scenario, i) => (
+                                     <button 
+                                       key={scenario.id || i}
+                                       onClick={() => startMission(scenario)}
+                                       className="bg-slate-50 border-4 border-black p-6 shadow-game text-left hover:translate-x-2 hover:translate-y-2 hover:shadow-none transition-all group relative overflow-hidden"
+                                     >
+                                        <div className="absolute inset-0 bg-primary opacity-0 group-hover:opacity-5 transition-opacity"></div>
+                                        <div className="relative z-10">
+                                            <div className="flex justify-between items-start mb-4">
+                                               <span className="text-[10px] font-game text-game-pink bg-white border border-black px-2 py-1">XP +{scenario.xp_reward || 30}</span>
+                                               <span className="text-[8px] font-black uppercase text-slate-400">{scenario.difficulty}</span>
+                                            </div>
+                                            <h4 className="text-lg font-game uppercase tracking-tighter mb-3 leading-none text-slate-900">{scenario.title}</h4>
+                                            <p className="text-[8px] font-pixel text-slate-400 uppercase tracking-widest leading-relaxed line-clamp-2">{scenario.description}</p>
+                                            <div className="mt-6 flex items-center gap-2 text-game-pink font-game text-[10px] uppercase">
+                                               <span>Initiate Mission</span>
+                                               <ArrowRight size={14} />
+                                            </div>
+                                        </div>
+                                     </button>
+                                  ))
+                               )}
+                            </div>
+                        </div>
+                    );
+                 })()}
+             </motion.div>
+          )}
+
+          {step === 'writing-interface' && (
+             <motion.div 
+               key="writing-interface"
+               initial={{ opacity: 0 }}
+               animate={{ opacity: 1 }}
+               className="max-w-4xl mx-auto space-y-6"
+             >
+                <div className="bg-white border-4 border-black p-6 flex justify-between items-center shadow-game">
+                    <div className="flex items-center gap-4">
+                       <div className="w-12 h-12 bg-game-pink text-white border-2 border-black flex items-center justify-center font-black">
+                          <FileText size={24} />
+                       </div>
+                       <div>
+                          <h3 className="text-[10px] font-game text-slate-400 uppercase tracking-widest leading-none mb-1">WRITING MISSION</h3>
+                          <span className="text-xl font-game text-slate-900 uppercase tracking-tighter">{retrievalConfig.context}</span>
+                       </div>
+                    </div>
+                    <button onClick={() => setStep('writing-selection')} className="text-slate-400 hover:text-slate-900">
+                       <X size={24} />
+                    </button>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                   <div className="bg-slate-900 border-4 border-black p-8 text-white space-y-6 shadow-game">
+                      <div className="space-y-2">
+                         <span className="text-[8px] font-game text-game-pink uppercase tracking-[0.3em]">THE TASK</span>
+                         <h4 className="text-lg font-game uppercase tracking-tighter">Draft your response</h4>
+                      </div>
+                      <p className="text-xs font-pixel text-slate-300 uppercase leading-loose tracking-widest">
+                         {[...dbScenarios, ...aiScenarios].find(s => s.id === retrievalConfig.scenario_id)?.description}
+                      </p>
+                      <div className="pt-6 border-t border-white/10 space-y-4">
+                         <div className="flex items-center gap-2">
+                            <Check size={14} className="text-emerald-400" />
+                            <span className="text-[8px] font-game text-slate-400 uppercase">CEFR LEVEL: {retrievalConfig.level}</span>
+                         </div>
+                         <div className="flex items-center gap-2">
+                            <Check size={14} className="text-emerald-400" />
+                            <span className="text-[8px] font-game text-slate-400 uppercase">ESTIMATED REWARD: 30 XP</span>
+                         </div>
+                      </div>
+                   </div>
+
+                   <div className="bg-white border-4 border-black p-8 shadow-game space-y-6">
+                      <textarea 
+                        className="w-full h-[300px] p-6 bg-slate-50 border-2 border-black font-game text-sm uppercase outline-none focus:border-game-pink resize-none placeholder:text-slate-200"
+                        placeholder="Write your response here..."
+                        value={userRetrievalInput}
+                        onChange={(e) => setUserRetrievalInput(e.target.value)}
+                      />
+                      <button 
+                        onClick={async () => {
+                           if (!userRetrievalInput.trim()) return;
+                           setGenerating(true);
+                           
+                           if (session?.user) {
+                              const { error } = await supabase.from('mission_logs').insert([{
+                                 user_id: session.user.id,
+                                 mission_title: retrievalConfig.context,
+                                 xp_earned: 30
+                              }]);
+                              
+                              if (!error) {
+                                 localStorage.removeItem(`dashboard_cache_${session.user.id}`);
+                                 setStep('results');
+                              }
+                           }
+                           setGenerating(false);
+                        }}
+                        className="w-full py-4 bg-game-pink text-white font-game text-sm uppercase border-4 border-black shadow-game hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
+                      >
+                         Submit Mission
+                      </button>
+                   </div>
+                </div>
+             </motion.div>
+          )}
+
           {step === 'results' && (
              <motion.div 
                key="results"
@@ -449,27 +774,68 @@ try {
                    <Trophy size={64} />
                 </div>
                 <div className="space-y-4">
-                   <h2 className="text-5xl font-game uppercase tracking-tighter text-slate-900 leading-none">MISSION <br/> ACCOMPLISHED</h2>
+                   <h2 className="text-5xl font-game uppercase tracking-tighter text-slate-900 leading-none">
+                      {mode === 'tests' ? 'ASSESSMENT FINISHED' : 'MISSION COMPLETE'}
+                   </h2>
                    <p className="text-sm font-pixel text-slate-400 uppercase tracking-widest leading-relaxed">
-                      You have completed the {selectedTest?.name} assessment.
+                      {mode === 'tests' 
+                        ? `You have completed the ${selectedTest?.name} assessment.`
+                        : `You have successfully completed the ${retrievalConfig.context} mission.`
+                      }
                    </p>
                 </div>
-                <div className="bg-white border-8 border-black p-8 shadow-game inline-block rotate-[-2deg]">
-                   <span className="text-[10px] font-game text-slate-400 uppercase block mb-4">REWARDS UNLOCKED</span>
-                   <div className="flex gap-4">
-                      <div className="flex items-center gap-2 text-game-purple font-game">
-                         <Star size={20} fill="currentColor" />
-                         <span>+150 XP</span>
+
+                {mode === 'tests' ? (
+                  <div className="bg-white border-8 border-black p-8 shadow-game inline-block rotate-[-2deg]">
+                    <span className="text-[10px] font-game text-slate-400 uppercase block mb-4">PERFORMANCE EVALUATION</span>
+                    <div className="flex flex-col gap-6">
+                      <div className="flex gap-8 items-center justify-center">
+                         <div className="flex flex-col items-center">
+                            <span className="text-[8px] font-pixel text-emerald-500 uppercase mb-1">CORRECT</span>
+                            <span className="text-3xl font-game text-emerald-600">{score}</span>
+                         </div>
+                         <div className="h-12 w-[4px] bg-slate-100" />
+                         <div className="flex flex-col items-center">
+                            <span className="text-[8px] font-pixel text-rose-500 uppercase mb-1">WRONG</span>
+                            <span className="text-3xl font-game text-rose-600">{dynamicQuestions.length - score}</span>
+                         </div>
                       </div>
-                      <div className="h-6 w-[2px] bg-slate-100" />
-                      <div className="flex items-center gap-2 text-game-pink font-game">
-                         <Award size={20} />
-                         <span>CERTIFICATE</span>
+                      <div className="border-t-2 border-slate-100 pt-4">
+                        <span className="text-[8px] font-pixel text-slate-400 uppercase mb-1">SUCCESS RATE</span>
+                        <div className="text-4xl font-game text-slate-900">
+                          {((score / (dynamicQuestions.length || 1)) * 100).toFixed(0)}%
+                        </div>
                       </div>
-                   </div>
-                </div>
+                      <div className="bg-slate-50 p-3 border border-slate-200">
+                        <span className="text-[6px] font-game text-slate-400 uppercase block mb-1">RECENT TEST DATA</span>
+                        <span className="text-[10px] font-game text-slate-900 uppercase">{selectedTest?.name} TRACK</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-white border-8 border-black p-8 shadow-game inline-block rotate-[-2deg]">
+                    <span className="text-[10px] font-game text-slate-400 uppercase block mb-4">REWARDS UNLOCKED</span>
+                    <div className="flex gap-4">
+                        <div className="flex items-center gap-2 text-game-purple font-game">
+                           <Star size={20} fill="currentColor" />
+                           <span>+{missionXP} XP</span>
+                        </div>
+                        <div className="h-6 w-[2px] bg-slate-100" />
+                        <div className="flex items-center gap-2 text-game-pink font-game">
+                           <Award size={20} />
+                           <span>CERTIFICATE</span>
+                        </div>
+                    </div>
+                  </div>
+                )}
+
                 <button 
-                  onClick={() => setStep('landing')}
+                  onClick={() => {
+                    setStep('landing');
+                    setScore(0);
+                    setMissionXP(0);
+                    setRemainingTurns(7);
+                  }}
                   className="block w-full py-6 bg-slate-900 text-white font-game text-sm uppercase border-4 border-black shadow-game hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
                 >
                    BACK TO HUB
@@ -657,78 +1023,140 @@ try {
                animate={{ opacity: 1, y: 0 }}
                className="max-w-5xl mx-auto space-y-8"
              >
-                <div className="bg-white border-8 border-black p-10 shadow-game space-y-10">
-                    <div className="flex items-center justify-between border-b-4 border-slate-50 pb-6">
-                       <button onClick={() => selectedRole ? setStep('retrieval-role') : setStep('retrieval-selection')} className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-900 transition-colors">← Back to Path</button>
-                       <div className="text-right">
-                          <span className="text-[10px] font-game text-slate-400 uppercase tracking-widest block">MISSION SELECTION</span>
-                          <span className="text-[10px] font-pixel text-primary uppercase">{selectedRole?.name || 'General Path'}</span>
-                       </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
-                       {(() => {
-                          const isAdv = retrievalConfig.level === 'Advanced';
-                          const isInt = retrievalConfig.level === 'Intermediate';
-                          const role = selectedRole?.name || '';
+                 {(() => {
+                    const levelMap: Record<string, string[]> = {
+                       'Beginner': ['A1', 'A2'],
+                       'Intermediate': ['B1', 'B2'],
+                       'Advanced': ['C1', 'C2']
+                    };
+                    
+                    const allScenarios = [...dbScenarios, ...aiScenarios];
+                    const filtered = allScenarios.filter(s => {
+                       if (!s.path) return false;
+                       
+                       const uiPath = retrievalConfig.path?.toLowerCase().trim();
+                       const isMatchPath = s.path?.toLowerCase().includes(uiPath || '');
+                       
+                       const allowedLevels = levelMap[retrievalConfig.level] || [];
+                       const isMatchDiff = s.id?.toString().startsWith('ai-gen-') 
+                          ? true // AI generated are already targeted for this level
+                          : allowedLevels.some(l => s.difficulty?.toUpperCase().includes(l));
+                       
+                       // CRITICAL: Ensure role match for job track
+                       const isMatchRole = uiPath === 'job' 
+                          ? (s.role?.toLowerCase().trim() === selectedRole?.name?.toLowerCase().trim()) 
+                          : true;
                           
-                          if (retrievalConfig.path === 'direct') {
-                             return [
-                                { title: isAdv ? 'Lease Negotiation' : (isInt ? 'House Hunting' : 'Coffee Order'), desc: isAdv ? 'Negotiate complex terms for a luxury rental.' : (isInt ? 'Find a suitable home with an agent.' : 'Order drinks and handle a payment issue.'), xp: isAdv ? 150 : (isInt ? 100 : 50) },
-                                { title: isAdv ? 'Consular Emergency' : (isInt ? 'Airport Stress' : 'Taxi Ride'), desc: isAdv ? 'Resolve a lost passport issue abroad.' : (isInt ? 'Manage baggage and gate change issues.' : 'Give specific directions to a landmark.'), xp: isAdv ? 180 : (isInt ? 120 : 60) },
-                                { title: isAdv ? 'City Hall Debate' : (isInt ? 'Local Directions' : 'Grocery Help'), desc: isAdv ? 'Argue for new social policies in public.' : (isInt ? 'Guide a tourist to a hidden scenic spot.' : 'Ask for items and check prices.'), xp: isAdv ? 200 : (isInt ? 80 : 40) },
-                                { title: isAdv ? 'Emergency Room' : (isInt ? 'Pharmacy' : 'Doctor Appt'), desc: isAdv ? 'Explain complex medical history to staff.' : (isInt ? 'Consult with a pharmacist about meds.' : 'Describe symptoms to a family doctor.'), xp: isAdv ? 230 : (isInt ? 115 : 55) },
-                                { title: isAdv ? 'Political Rally' : (isInt ? 'Town Meeting' : 'Voter Info'), desc: isAdv ? 'Orchestrate a community activist plan.' : (isInt ? 'Express concerns at local government.' : 'Check your registration and vote.'), xp: isAdv ? 210 : (isInt ? 105 : 50) },
-                                { title: isAdv ? 'Courtroom Drama' : (isInt ? 'Legal Advice' : 'Lost & Found'), desc: isAdv ? 'Defend a client as a legal practitioner.' : (isInt ? 'Consult a lawyer about a simple contract.' : 'Report a missing item to the police.'), xp: isAdv ? 250 : (isInt ? 125 : 60) },
-                                { title: isAdv ? 'Art Gallery' : (isInt ? 'Museum Tour' : 'Street Art'), desc: isAdv ? 'Discuss aesthetics and history with critics.' : (isInt ? 'Ask a guide about ancient artifacts.' : 'Comment on local murals and tagging.'), xp: isAdv ? 190 : (isInt ? 95 : 45) },
-                                { title: isAdv ? 'Summit Meeting' : (isInt ? 'Press Briefing' : 'Radio Call'), desc: isAdv ? 'Represent your nation at a global summit.' : (isInt ? 'Brief the press on recent developments.' : 'Call a local radio show with a request.'), xp: isAdv ? 280 : (isInt ? 140 : 70) },
-                                { title: isAdv ? 'Fashion Show' : (isInt ? 'Shopping Spree' : 'Tailor'), desc: isAdv ? 'Critique a runway collection in style.' : (isInt ? 'Exchange a damaged item for credit.' : 'Get your measurements for a new suit.'), xp: isAdv ? 160 : (isInt ? 80 : 40) },
-                                { title: isAdv ? 'Scientific Conf' : (isInt ? 'Lab Visit' : 'Science Fair'), desc: isAdv ? 'Present your findings on astrophysics.' : (isInt ? 'Explain a basic chemistry experiment.' : 'Describe a volcano model to a teacher.'), xp: isAdv ? 300 : (isInt ? 150 : 75) }
-                             ];
-                          } else {
-                             return [
-                                { title: `Board Review`, desc: `Present your quarter results as a ${role}.`, xp: isAdv ? 300 : 150 },
-                                { title: `System Outage`, desc: `Manage a technical crisis as a ${role}.`, xp: isAdv ? 350 : 175 },
-                                { title: `Strategy Pitch`, desc: `Pitch a new initiative to senior leadership.`, xp: isAdv ? 400 : 200 },
-                                { title: `Ethics Conflict`, desc: `Navigate a professional dilemma as a ${role}.`, xp: isAdv ? 320 : 160 },
-                                { title: `Quarterly Update`, desc: `Report progress to your cross-functional team.`, xp: isAdv ? 280 : 140 },
-                                { title: `Talent Interview`, desc: `Interview a candidate for a role on your team.`, xp: isAdv ? 360 : 180 },
-                                { title: `Media Briefing`, desc: `Address the press regarding a major update.`, xp: isAdv ? 310 : 155 },
-                                { title: `Budget Defense`, desc: `Explain costs and justify your next spend.`, xp: isAdv ? 340 : 170 },
-                                { title: `Policy Workshop`, desc: `Teach a workshop on industry standards.`, xp: isAdv ? 290 : 145 },
-                                { title: `Client Resolution`, desc: `Fix a major issue for your most important partner.`, xp: isAdv ? 420 : 210 }
-                             ];
-                          }
-                       })().map((scenario, i) => (
-                          <button 
-                            key={i}
-                            onClick={() => {
-                               setRetrievalConfig({...retrievalConfig, context: scenario.title});
-                               setStep('retrieval-interface');
-                            }}
-                            className="bg-slate-50 border-4 border-black p-6 shadow-game text-left hover:translate-x-2 hover:translate-y-2 hover:shadow-none transition-all group relative overflow-hidden"
-                          >
-                             <div className="absolute inset-0 bg-primary opacity-0 group-hover:opacity-5 transition-opacity"></div>
-                             <div className="relative z-10">
-                                <div className="flex justify-between items-start mb-4">
-                                   <span className="text-[10px] font-game text-primary bg-white border border-black px-2 py-1">XP +{scenario.xp}</span>
-                                   <Star size={16} className="text-slate-200 group-hover:text-game-yellow transition-colors" />
-                                </div>
-                                <h4 className="text-lg font-game uppercase tracking-tighter mb-3 leading-none text-slate-900">{scenario.title}</h4>
-                                <p className="text-[9px] font-pixel text-slate-400 uppercase tracking-widest leading-relaxed">{scenario.desc}</p>
-                                <div className="mt-6 flex items-center gap-2 text-primary font-game text-[10px] uppercase">
-                                   <span>Launch Mission</span>
-                                   <ArrowRight size={14} />
-                                </div>
-                             </div>
-                          </button>
-                       ))}
-                    </div>
-                </div>
+                       return isMatchPath && isMatchDiff && isMatchRole;
+                    });
+
+                    return (
+                        <div className="bg-white border-8 border-black p-10 shadow-game space-y-10">
+                            <div className="flex items-center justify-between border-b-4 border-slate-50 pb-6">
+                               <button onClick={() => {
+                                  setAiScenarios([]);
+                                  selectedRole ? setStep('retrieval-role') : setStep('retrieval-selection');
+                               }} className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-900 transition-colors">← Back to Path</button>
+                               <div className="flex items-center gap-4 text-right">
+                                  {filtered.length > 0 && (
+                                     <button 
+                                       onClick={() => generateMissions(true)}
+                                       disabled={isGeneratingMissions}
+                                       className="text-[10px] font-game text-game-pink hover:text-game-pink transition-all flex items-center gap-2 border-2 border-game-pink px-4 py-1.5 uppercase shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                                     >
+                                        <Cpu size={14} className={isGeneratingMissions ? 'animate-spin' : ''} />
+                                        Refresh Intel
+                                     </button>
+                                  )}
+                                  <div className="text-right">
+                                     <span className="text-[10px] font-game text-slate-400 uppercase tracking-widest block">MISSION SELECTION</span>
+                                     <span className="text-[10px] font-pixel text-primary uppercase">{selectedRole?.name || 'General Path'}</span>
+                                  </div>
+                               </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
+                               {allScenarios.length === 0 && !isGeneratingMissions ? (
+                                  <div className="col-span-full p-20 text-center bg-slate-50 border-4 border-dashed border-slate-200 space-y-6">
+                                     <div className="w-20 h-20 bg-white border-4 border-black flex items-center justify-center mx-auto animate-pulse">
+                                        <Zap size={32} className="text-slate-200" />
+                                     </div>
+                                     <div className="space-y-4">
+                                        <div className="space-y-2">
+                                           <span className="font-game text-slate-900 uppercase block">Database Connection Required</span>
+                                           <p className="text-[10px] font-pixel text-slate-400 uppercase tracking-widest leading-relaxed max-w-sm mx-auto">
+                                              Execute the <span className="text-primary">supabase_schema.sql</span> script to populate mission data, or use our AI Commander.
+                                           </p>
+                                        </div>
+                                        <button 
+                                          onClick={() => generateMissions()}
+                                          className="px-8 py-4 bg-primary text-white font-game text-xs uppercase border-4 border-black shadow-game hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
+                                        >
+                                           Summon AI Missions
+                                        </button>
+                                     </div>
+                                  </div>
+                               ) : filtered.length === 0 && !isGeneratingMissions ? (
+                                  <div className="col-span-full p-20 text-center bg-slate-50 border-4 border-dashed border-slate-200 space-y-6">
+                                     <div className="w-20 h-20 bg-white border-4 border-black flex items-center justify-center mx-auto">
+                                        <Search size={32} className="text-slate-400" />
+                                     </div>
+                                     <div className="space-y-4">
+                                        <div className="space-y-2">
+                                           <span className="font-game text-slate-400 uppercase block">No Missions Found For This Criteria</span>
+                                           <p className="text-[10px] font-pixel text-slate-400 uppercase tracking-widest leading-relaxed">
+                                              Level: {retrievalConfig.level} | Track: {retrievalConfig.path} {selectedRole ? `| Role: ${selectedRole.name}` : ''}
+                                           </p>
+                                        </div>
+                                        <button 
+                                          onClick={() => generateMissions()}
+                                          className="px-8 py-4 bg-game-pink text-white font-game text-xs uppercase border-4 border-black shadow-game hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
+                                        >
+                                           Deploy AI Mission Generator
+                                        </button>
+                                     </div>
+                                  </div>
+                               ) : isGeneratingMissions ? (
+                                  <div className="col-span-full p-20 text-center flex flex-col items-center justify-center space-y-6">
+                                     <div className="w-16 h-16 bg-white border-4 border-black flex items-center justify-center animate-spin-slow">
+                                        <Cpu size={32} className="text-primary" />
+                                     </div>
+                                     <span className="font-game text-slate-900 uppercase animate-pulse">Scanning Grid for Missions...</span>
+                                  </div>
+                               ) : (
+                                  filtered.map((scenario, i) => (
+                                     <button 
+                                       key={scenario.id || i}
+                                       onClick={() => startMission(scenario)}
+                                       className="bg-slate-50 border-4 border-black p-6 shadow-game text-left hover:translate-x-2 hover:translate-y-2 hover:shadow-none transition-all group relative overflow-hidden"
+                                     >
+                                        <div className="absolute inset-0 bg-primary opacity-0 group-hover:opacity-5 transition-opacity"></div>
+                                        <div className="relative z-10">
+                                            <div className="flex justify-between items-start mb-4">
+                                               <div className="flex flex-col gap-1">
+                                                  <span className="text-[10px] font-game text-primary bg-white border border-black px-2 py-0.5 w-fit">XP +{scenario.xp_reward || 0}</span>
+                                                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-tighter">{scenario.difficulty}</span>
+                                               </div>
+                                               <Star size={16} className="text-slate-200 group-hover:text-game-yellow transition-colors" />
+                                            </div>
+                                            <h4 className="text-lg font-game uppercase tracking-tighter mb-3 leading-none text-slate-900">{scenario.title}</h4>
+                                            <p className="text-[9px] font-pixel text-slate-400 uppercase tracking-widest leading-relaxed line-clamp-3">{scenario.description}</p>
+                                            <div className="mt-6 flex items-center gap-2 text-primary font-game text-[10px] uppercase">
+                                               <span>Commence Mission</span>
+                                               <ArrowRight size={14} />
+                                            </div>
+                                        </div>
+                                     </button>
+                                  ))
+                               )}
+                            </div>
+                        </div>
+                    );
+                 })()}
              </motion.div>
           )}
 
-          {step === 'interface' && (
+          {step === 'assessment-interface' && (
              <motion.div 
                key="test-interface"
                initial={{ opacity: 0 }}
@@ -794,11 +1222,39 @@ try {
                                <button 
                                  key={i}
                                  onClick={() => {
+                                   const isCorrect = i === dynamicQuestions[currentQuestionIndex].correct;
+                                   const newScore = isCorrect ? score + 1 : score;
+                                   if (isCorrect) setScore(newScore);
+
                                    if (currentQuestionIndex < dynamicQuestions.length - 1) {
                                      setCurrentQuestionIndex(prev => prev + 1);
                                    } else {
+                                     // Save test result to Supabase
+                                     const totalQuestions = dynamicQuestions.length;
+                                     const successRate = (newScore / totalQuestions) * 100;
+                                     
+                                     // Award XP for completing test (0 XP per user request)
+                                     updateStatsWithXP(0);
+                                     
+                                     if (session?.user) {
+                                       supabase.from('test_results').insert([{
+                                         user_id: session.user.id,
+                                         test_name: selectedTest?.name || 'General Test',
+                                         difficulty: selectedDifficulty,
+                                         correct_answers: newScore,
+                                         total_questions: totalQuestions,
+                                         success_rate: parseFloat(successRate.toFixed(2)),
+                                         score: parseFloat(successRate.toFixed(2))
+                                       }]).then(({ error }) => {
+                                         if (error) {
+                                           console.error("Error saving test result:", error.message);
+                                         } else if (session?.user) {
+                                           localStorage.removeItem(`dashboard_cache_${session.user.id}`);
+                                         }
+                                       });
+                                     }
+                                     
                                      setStep('results');
-                                     updateStatsWithXP(150);
                                    }
                                  }}
                                  className="p-8 bg-white border-4 border-slate-100 rounded-[32px] text-left hover:border-primary hover:shadow-2xl hover:translate-y-[-2px] transition-all font-game text-sm uppercase group"
@@ -818,7 +1274,7 @@ try {
              </motion.div>
           )}
 
-          {step === 'retrieval-interface' && (
+          {step === 'mission-interface' && (
              <motion.div 
                key="interface"
                initial={{ opacity: 0, y: 10 }}
@@ -858,7 +1314,14 @@ try {
                        </div>
                     </div>
                     <button 
-                      onClick={() => setStep('retrieval-scenarios')} 
+                      onClick={() => {
+                        // All turn-based XP has already been added to total, 
+                        // but we check if session XP reset is needed
+                        setStep('retrieval-scenarios');
+                        setRetrievalDialogue([]);
+                        setMissionXP(0);
+                        setRemainingTurns(7);
+                      }} 
                       className="text-slate-300 hover:text-rose-500 transition-colors"
                     >
                       <X size={24} />
@@ -932,19 +1395,19 @@ try {
                      <AnimatePresence>
                        {hints.length > 0 && !isAiProcessing && (
                          <motion.div 
-                           initial={{ opacity: 0, y: 20 }}
+                           initial={{ opacity: 0, y: 10 }}
                            animate={{ opacity: 1, y: 0 }}
-                           className="px-6 py-8 flex gap-6 overflow-x-auto bg-gradient-to-r from-rose-50 to-orange-50 border-t-4 border-black custom-scrollbar"
+                           className="px-4 py-4 flex gap-3 overflow-x-auto bg-slate-50/50 border-t-2 border-slate-100 custom-scrollbar"
                          >
-                           <div className="shrink-0 flex flex-col justify-center border-r-4 border-black pr-6">
-                              <span className="text-xs font-black text-rose-500 uppercase italic tracking-tighter">RECOMMENDED</span>
-                              <span className="text-xl font-black text-slate-900 uppercase leading-none">ANSWERS</span>
+                           <div className="shrink-0 flex flex-col justify-center border-r-2 border-slate-200 pr-4">
+                              <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">QUICK</span>
+                              <span className="text-[10px] font-black text-slate-900 uppercase">HINTS</span>
                            </div>
                            {hints.map((hint, i) => (
                              <button 
                                key={i}
                                onClick={() => setUserRetrievalInput(hint)}
-                               className="px-12 py-6 bg-white border-4 border-black text-xl font-game text-slate-900 uppercase hover:bg-game-yellow hover:translate-y-[-4px] transition-all whitespace-nowrap shadow-[8px_8px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-y-0"
+                               className="px-4 py-2 bg-white border-2 border-slate-200 rounded-lg text-[10px] font-bold text-slate-600 uppercase hover:border-primary hover:text-primary transition-all whitespace-nowrap"
                              >
                                {hint}
                              </button>
