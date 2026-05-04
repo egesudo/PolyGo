@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, X, Plus, Trash2, Sparkles, CheckCircle2, BookMarked, ArrowRight } from 'lucide-react';
-import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
+
 import { supabase } from '../supabaseClient';
 import { LANGUAGES } from '../data';
 import { View } from '../types';
@@ -167,54 +167,31 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
     const selectedWords = words.filter(w => selectedWordIds.includes(w.id)).map(w => w.word);
     const language = words.find(w => selectedWordIds.includes(w.id))?.language || 'English';
 
-    try {
-      const apiKey = (process.env as any).GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
-      if (!apiKey) {
-        throw new Error("Gemini API key is missing. Please check your environment variables.");
-      }
-       const genAI = new GoogleGenerativeAI(apiKey);
-       const model = genAI.getGenerativeModel({
-       model: "gemini-2.0-flash",
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: SchemaType.OBJECT,
-            properties: {
-              title: { type: SchemaType.STRING },
-              story: { type: SchemaType.STRING },
-              translations: {
-                type: SchemaType.ARRAY,
-                items: {
-                  type: SchemaType.OBJECT,
-                  properties: {
-                    word: { type: SchemaType.STRING },
-                    meaning: { type: SchemaType.STRING }
-                  }
-                }
-              }
-            }
-          }
-        }
-      });
-      const prompt = `Generate a reading content in ${language} at ${difficulty} level. 
-      The content MUST include these vocabulary words: ${selectedWords.join(', ')}.
-      Format the output as a JSON object with:
-      - title: A catchy title
-      - story: The main reading text (around 150-200 words)
-      - translations: A small list of the target words with their meanings in English.`;
+try {
+  const response = await fetch('/api/generate-reading', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      selectedWords,
+      language,
+      difficulty,
+    }),
+  });
 
-     const result = await model.generateContent(prompt);
-      const response = await result.response;
-      setReadingText(response.text());
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.error || 'Sunucu hatası');
+  }
 
-      setReadingText(response.text);
-    } catch (err) {
-      console.error("AI Generation failed:", err);
-      alert("Failed to generate reading text. Please try again.");
-    } finally {
-      setGenerating(false);
-    }
-  };
+  const data = await response.json();
+  setReadingText(JSON.stringify(data.reading));
+
+} catch (err) {
+  console.error("AI Generation failed:", err);
+  alert("Failed to generate reading text. Please try again.");
+} finally {
+  setGenerating(false);
+}
 
   const parsedReading = readingText ? JSON.parse(readingText) : null;
 
