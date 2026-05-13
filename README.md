@@ -1,20 +1,25 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# PolyGo
 
-# Run and deploy your AI Studio app
+**PolyGo**, It is a new-generation, AI-powered e-commerce platform focused on language learning and professional development. It enables users to explore, purchase, and develop their skills through educational content in an interactive world (“World Explorer”).
 
-This contains everything you need to run your app locally.
+> **Development Note:** This project was developed in partnership with Artificial Intelligence (AI) throughout the planning, organization, and coding phases (vibe coding). The development process made full use of the capabilities of modern AI tools.
 
-View your app in AI Studio: https://ai.studio/apps/7b776e8a-33cf-42e8-bb2a-226e3f6d656f
+##  Key Features
 
-## Run Locally
+* **AI-Powered Learning:** Personalized feedback and dynamic content generation with Google Gemini AI integration.
+* **Education Marketplace:** An advanced marketplace platform where job-specific training courses and language learning materials are listed.
+* **World Explorer View:** An interactive interface that allows users to navigate content via a gamified map or world view.
+* **Secure Authentication:** Supabase integration and Google reCAPTCHA v3 protection for a seamless and secure user experience.
+* **Modern Performance:** A user interface that runs at lightning speed thanks to the Vite and TypeScript architecture.
 
-**Prerequisites:**  Node.js
+## Tech Stack
 
+* **Frontend:** TypeScript, Vite, React (default)
+* **Backend & Database:** Supabase (PostgreSQL-based structure - `supabase_schema.sql` can be reviewed)
+* **Artificial Intelligence:** Google Gemini API
+* **Security:** Google reCAPTCHA v3
+* **Deployment:** Vercel
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Exploring the website:
+
+You can access and explore it by searching for polygoapp.com or www.polygoapp.com in your browser !
