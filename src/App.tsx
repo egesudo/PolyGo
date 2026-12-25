@@ -224,7 +224,7 @@ export default function App() {
       <main className="flex-grow pt-20">
         <AnimatePresence mode="wait">
           <Routes location={location} key={location.pathname}>
-            <Route path={VIEW_PATHS.home} element={<HomeView navigate={navigate} onBook={handleBook} userState={userState} />} />
+            <Route path={VIEW_PATHS.home} element={<HomeView />} />
             <Route path={VIEW_PATHS.browse} element={<BrowseView onBook={handleBook} />} />
             <Route path={VIEW_PATHS.auth} element={<AuthView navigate={navigate} />} />
             <Route path={VIEW_PATHS.dashboard} element={
@@ -262,7 +262,7 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      {view !== 'practice-tests' && (
+      {view !== 'practice-tests' && view !== 'home' && (
         <PolyCompanion 
           view={view ?? 'not-found'} 
           level={retrievalStats.level} 

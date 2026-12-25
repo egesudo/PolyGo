@@ -70,6 +70,30 @@ const focusRing = await page.evaluate(() => {
 });
 check(focusRing.style !== 'none' && focusRing.width === '3px', `first Tab stop shows a 3px focus ring (${focusRing.style} ${focusRing.width})`);
 
+// Home: mission-first, honest copy, fits a phone.
+await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+await settle();
+const homeText = (await page.locator('main').innerText()).toLowerCase();
+const banned = ['50k', '4.9', 'enterprise', 'testimonial'].filter((w) => homeText.includes(w));
+check(banned.length === 0, `home has no unbacked claims${banned.length ? ': ' + banned.join(', ') : ''}`);
+const startMission = page.locator('main').getByRole('link', { name: 'Start a mission' }).first();
+let missionOpened = false;
+if ((await startMission.count()) > 0) {
+  await startMission.click();
+  missionOpened = await page.waitForURL('**/missions', { timeout: 5000 }).then(() => true, () => false);
+}
+check(missionOpened, 'home "Start a mission" opens /missions');
+
+async function fitsPhone(path) {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
+  await settle();
+  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  check(fits, `${path} has no horizontal scroll at 375px`);
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+await fitsPhone('/');
+
 check(pageErrors.length === 0, `no uncaught page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
 await browser.close();
 
