@@ -1,34 +1,71 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Silkscreen:wght@400;700&display=swap');
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-game: "Press Start 2P", cursive;
-  --font-pixel: "Silkscreen", cursive;
-  
+  --font-sans: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-game: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-pixel: "Silkscreen", ui-monospace, monospace;
+
+  /* Quest Brutal palette (mirrored in src/ui/tokens.ts) */
+  --color-ink: #0A0A0A;
+  --color-paper: #FFFBEB;
+  --color-card: #FFFFFF;
+  --color-muted: #475569;
+  --color-sun: #FDE047;
+  --color-sky: #1A56DB;
+  --color-pop: #EC4899;
+  --color-pop-strong: #DB2777;
+  --color-grape: #7C3AED;
+  --color-win: #22C55E;
+  --color-win-soft: #86EFAC;
+  --color-danger: #DC2626;
+
+  /* Phase 1 names kept as aliases until every screen moves to the new tokens */
   --color-primary: #1A56DB;
   --color-accent: #F97316;
   --color-success: #0D9488;
-  --color-surface: #F8FAFC;
+  --color-surface: #FFFBEB;
   --color-game-purple: #7C3AED;
   --color-game-yellow: #FDE047;
   --color-game-pink: #EC4899;
-  
+
+  --radius-card: 12px;
+  --radius-btn: 10px;
+  --radius-chip: 8px;
   --radius-lg: 20px;
   --radius-md: 14px;
-  
+
+  --shadow-brutal-sm: 2px 2px 0 0 #0A0A0A;
+  --shadow-brutal: 4px 4px 0 0 #0A0A0A;
+  --shadow-brutal-lg: 6px 6px 0 0 #0A0A0A;
   --shadow-theme: 0 10px 15px -3px rgba(0,0,0,0.05), 0 4px 6px -2px rgba(0,0,0,0.02);
   --shadow-game: 8px 8px 0px rgba(0,0,0,1);
 }
 
 @layer base {
   body {
-    @apply bg-surface text-[#1E293B] font-sans antialiased;
+    @apply bg-paper text-ink font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.5;
   }
 
   button, [role="button"], input[type="range"] {
     @apply cursor-pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-sky);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
