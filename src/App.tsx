@@ -68,13 +68,19 @@ import PracticeTestsView from './views/PracticeTestsView';
 import WorldExplorerView from './views/WorldExplorerView';
 
 import { LEGAL_CONTENT } from './data/legal';
+import { Routes, Route, useLocation, useNavigate } from 'react-router';
+import type { View } from './types';
+import { VIEW_PATHS, VIEW_TITLES, viewForPath } from './routes';
+import NotFoundView from './views/NotFoundView';
+import RequireSession from './components/RequireSession';
 
-type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary' | 'pricing' | 'packages' | 'gifts' | 'about' | 'contact' | 'explorer';
 
 // --- CONFIGURATION ---
 
 export default function App() {
-  const [view, setView] = useState<View>('home');
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const view = viewForPath(location.pathname);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [session, setSession] = useState<any>(null);
@@ -207,11 +213,15 @@ export default function App() {
     }
   }, [session]);
 
-  const navigate = async (newView: View) => {
-    setView(newView);
+  const navigate = (newView: View) => {
+    routerNavigate(VIEW_PATHS[newView]);
     setIsMenuOpen(false);
     window.scrollTo(0, 0);
   };
+
+  useEffect(() => {
+    document.title = view ? VIEW_TITLES[view] : 'Page not found · PolyGo';
+  }, [view]);
 
   const handleBook = async (tutor?: Tutor) => {
     try {
@@ -393,49 +403,48 @@ export default function App() {
 
       <main className="flex-grow pt-20">
         <AnimatePresence mode="wait">
-          {view === 'home' && <HomeView navigate={navigate} onBook={handleBook} userState={userState} />}
-          {view === 'browse' && <BrowseView onBook={handleBook} />}
-          {view === 'auth' && <AuthView navigate={navigate} />}
-          {view === 'dashboard' && <DashboardView session={session} navigate={navigate} userState={userState} setUserState={setUserState} />}
-          {view === 'practice-tests' && (
-            <PracticeTestsView 
-              session={session} 
-              navigate={navigate} 
-              retrievalStats={retrievalStats}
-              setRetrievalStats={setRetrievalStats}
-              onXp={applyXpResult}
-              setIsAiProcessing={setIsAiProcessing}
-              setPolyStatus={setPolyStatus}
-              view={view}
-              isAiProcessing={isAiProcessing}
-              polyStatus={polyStatus}
-            />
-          )}
-          {view === 'explorer' && (
-            <WorldExplorerView 
-              session={session} 
-              navigate={navigate} 
-              onXp={applyXpResult}
-            />
-          )}
-          {view === 'vocabulary' && (
-            <VocabularyView 
-              session={session} 
-              navigate={navigate} 
-              setIsAiProcessing={setIsAiProcessing} 
-            />
-          )}
-          {view === 'pricing' && <PricingView navigate={navigate} userState={userState} />}
-          {view === 'packages' && <PackagesView navigate={navigate} />}
-          {view === 'gifts' && <GiftsView navigate={navigate} />}
-          {view === 'about' && <AboutView />}
-          {view === 'contact' && <ContactView />}
+          <Routes location={location} key={location.pathname}>
+            <Route path={VIEW_PATHS.home} element={<HomeView navigate={navigate} onBook={handleBook} userState={userState} />} />
+            <Route path={VIEW_PATHS.browse} element={<BrowseView onBook={handleBook} />} />
+            <Route path={VIEW_PATHS.auth} element={<AuthView navigate={navigate} />} />
+            <Route path={VIEW_PATHS.dashboard} element={
+              <RequireSession session={session} isChecking={isAuthChecking}>
+                <DashboardView session={session} navigate={navigate} userState={userState} setUserState={setUserState} />
+              </RequireSession>
+            } />
+            <Route path={VIEW_PATHS['practice-tests']} element={
+              <PracticeTestsView 
+                session={session} 
+                navigate={navigate} 
+                retrievalStats={retrievalStats}
+                setRetrievalStats={setRetrievalStats}
+                onXp={applyXpResult}
+                setIsAiProcessing={setIsAiProcessing}
+                setPolyStatus={setPolyStatus}
+                view="practice-tests"
+                isAiProcessing={isAiProcessing}
+                polyStatus={polyStatus}
+              />
+            } />
+            <Route path={VIEW_PATHS.explorer} element={<WorldExplorerView session={session} navigate={navigate} onXp={applyXpResult} />} />
+            <Route path={VIEW_PATHS.vocabulary} element={
+              <RequireSession session={session} isChecking={isAuthChecking}>
+                <VocabularyView session={session} navigate={navigate} setIsAiProcessing={setIsAiProcessing} />
+              </RequireSession>
+            } />
+            <Route path={VIEW_PATHS.pricing} element={<PricingView navigate={navigate} userState={userState} />} />
+            <Route path={VIEW_PATHS.packages} element={<PackagesView navigate={navigate} />} />
+            <Route path={VIEW_PATHS.gifts} element={<GiftsView navigate={navigate} />} />
+            <Route path={VIEW_PATHS.about} element={<AboutView />} />
+            <Route path={VIEW_PATHS.contact} element={<ContactView />} />
+            <Route path="*" element={<NotFoundView />} />
+          </Routes>
         </AnimatePresence>
       </main>
 
       {view !== 'practice-tests' && (
         <PolyCompanion 
-          view={view} 
+          view={view ?? 'not-found'} 
           level={retrievalStats.level} 
           xp={retrievalStats.xp} 
           isGenerating={isAiProcessing} 
