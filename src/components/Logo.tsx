@@ -1,32 +1,23 @@
-import React from 'react';
+import { PolyMark } from '../ui/PolyMark';
+import { cx } from '../ui/cx';
 
 interface LogoProps {
+  /** Light text for dark backgrounds. */
   light?: boolean;
-  horizontal?: boolean;
+  size?: 'sm' | 'md';
 }
 
-export default function Logo({ light = false, horizontal = false }: LogoProps) {
+export default function Logo({ light = false, size = 'md' }: LogoProps) {
+  const sm = size === 'sm';
   return (
-    <div className={`flex ${horizontal ? 'flex-row items-center gap-3' : 'flex-col items-center gap-2'}`}>
-      
-      {/* --- YENİ LOGO RESMİN --- */}
-      <img 
-        src="/Polygo-logo.png" 
-        alt="PolyGo" 
-        className="h-18 w-auto object-contain" 
-      />
-
-      {/* --- YENİ SLOGAN KISMI --- */}
-      <div className={`flex flex-col ${horizontal ? 'items-start' : 'items-center'}`}>
-        <div className="flex items-center gap-2 mt-1">
-          <div className={`h-px w-3 ${light ? 'bg-slate-700' : 'bg-slate-200'}`} />
-          <span className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider ${light ? 'text-slate-400' : 'text-slate-500'}`}>
-            The Next Generation of Language Learning
-          </span>
-          <div className={`h-px w-3 ${light ? 'bg-slate-700' : 'bg-slate-200'}`} />
-        </div>
-      </div>
-
-    </div>
+    <span role="img" aria-label="PolyGo" className="inline-flex items-center gap-2">
+      <PolyMark size={sm ? 30 : 38} />
+      <span aria-hidden="true" className={cx('flex items-center font-bold tracking-tight', sm ? 'text-xl' : 'text-2xl')}>
+        <span className={light ? 'text-white' : 'text-ink'}>Poly</span>
+        <span className="ml-1 -rotate-3 rounded-chip border-[3px] border-ink bg-sun px-1.5 leading-tight text-ink shadow-brutal-sm">
+          Go
+        </span>
+      </span>
+    </span>
   );
 }

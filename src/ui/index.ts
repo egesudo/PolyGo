@@ -12,3 +12,4 @@ export type { ToastApi } from './Toast';
 export { Modal } from './Modal';
 export { ConfirmProvider, useConfirm } from './ConfirmDialog';
 export type { ConfirmOptions } from './confirm';
+export { PolyMark } from './PolyMark';

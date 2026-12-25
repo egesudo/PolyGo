@@ -294,7 +294,7 @@ export default function App() {
       <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'glass py-2 shadow-sm border-b border-slate-200/50' : 'bg-transparent py-4'} ${showCampaign && new Date().getDay() === 5 ? 'mt-9' : ''}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <button className="flex items-center group transition-all duration-300 overflow-visible" onClick={() => navigate('home')}>
-            <Logo horizontal={true} />
+            <Logo />
           </button>
 
           {/* Desktop Nav */}
@@ -453,7 +453,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
           <div className="col-span-1 md:col-span-1">
             <div className="mb-8">
-              <Logo light={true} horizontal={true} />
+              <Logo light />
             </div>
             <div className="space-y-4 text-slate-400 text-sm leading-relaxed mb-6">
               <p className="font-bold text-white">{LEGAL_CONTENT.footer.platform}</p>
