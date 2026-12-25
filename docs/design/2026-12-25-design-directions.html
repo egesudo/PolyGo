@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PolyGo — Tasarım Yönleri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=Silkscreen:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f4f4f5; color: #18181b; padding: 32px 16px 64px; }
+  .intro { max-width: 1240px; margin: 0 auto 28px; }
+  .intro h1 { font-size: 22px; margin-bottom: 6px; }
+  .intro p { color: #52525b; font-size: 14px; line-height: 1.5; max-width: 760px; }
+  .grid { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px; }
+  .label { font: 700 12px/1 system-ui; letter-spacing: .08em; text-transform: uppercase; color: #71717a; margin: 0 4px 10px; display: flex; justify-content: space-between; }
+  .notes { font-size: 13px; color: #3f3f46; line-height: 1.55; margin: 14px 4px 0; }
+  .notes b { color: #18181b; }
+  .swatches { display: flex; gap: 6px; margin: 10px 4px 0; }
+  .swatches span { width: 26px; height: 26px; border-radius: 6px; border: 1px solid rgba(0,0,0,.12); }
+
+  .frame { border-radius: 18px; overflow: hidden; padding: 20px; min-height: 640px; display: flex; flex-direction: column; gap: 16px; position: relative; }
+  .nav { display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-size: 22px; }
+  .stats { display: flex; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; padding: 6px 10px; }
+  .chip svg { width: 15px; height: 15px; }
+  .hero h2 { font-size: 30px; line-height: 1.05; margin-bottom: 8px; }
+  .hero p { font-size: 14px; line-height: 1.5; opacity: .8; }
+  .xp { padding: 12px 14px; }
+  .xp-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+  .bar { height: 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 72%; }
+  .mission { padding: 16px; display: flex; gap: 14px; align-items: center; }
+  .mission .icon { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; }
+  .mission .icon svg { width: 24px; height: 24px; }
+  .mission h3 { font-size: 16px; margin-bottom: 3px; }
+  .mission small { font-size: 12px; opacity: .75; }
+  .mission .go { margin-left: auto; padding: 10px 14px; font-size: 13px; border: 0; cursor: pointer; white-space: nowrap; }
+  .quiz { padding: 16px; }
+  .quiz .q { font-size: 15px; margin-bottom: 10px; }
+  .opt { display: block; width: 100%; text-align: left; padding: 11px 14px; font-size: 14px; margin-top: 8px; cursor: pointer; background: transparent; }
+  .poly-row { display: flex; align-items: flex-end; gap: 10px; margin-top: auto; }
+  .poly-row svg.poly { width: 92px; height: 92px; flex-shrink: 0; }
+  .bubble { padding: 10px 12px; font-size: 13px; line-height: 1.4; margin-bottom: 30px; }
+
+  /* ---------- A: Clay Pop ---------- */
+  .a { background: #EEF2FF; color: #312E81; font-family: 'DM Sans', sans-serif; }
+  .a h2, .a h3, .a .brand { font-family: 'Nunito', sans-serif; font-weight: 900; }
+  .a .brand span { color: #16A34A; }
+  .a .card { background: #fff; border-radius: 24px; box-shadow: 0 8px 0 #C7D2FE, 0 14px 30px rgba(79,70,229,.15), inset 0 -4px 0 rgba(79,70,229,.06); }
+  .a .chip { background: #fff; border-radius: 999px; font-weight: 700; box-shadow: 0 3px 0 #C7D2FE; }
+  .a .bar { background: #E0E7FF; border-radius: 99px; }
+  .a .bar i { background: linear-gradient(90deg,#22C55E,#16A34A); border-radius: 99px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12); }
+  .a .icon { background: #E0E7FF; border-radius: 16px; color: #4F46E5; }
+  .a .go { background: #4F46E5; color: #fff; border-radius: 16px; font-weight: 700; box-shadow: 0 5px 0 #3730A3; }
+  .a .opt { border-radius: 16px; border: 2px solid #E0E7FF; box-shadow: 0 3px 0 #E0E7FF; color: #312E81; font-weight: 500; }
+  .a .opt.ok { border-color: #16A34A; background: #F0FDF4; box-shadow: 0 3px 0 #86EFAC; color: #14532D; font-weight: 700; }
+  .a .bubble { background: #fff; border-radius: 18px 18px 18px 4px; box-shadow: 0 4px 0 #C7D2FE; }
+
+  /* ---------- B: Quest Brutal ---------- */
+  .b { background: #FFFBEB; color: #0A0A0A; font-family: 'Space Grotesk', sans-serif; }
+  .b h2, .b h3, .b .brand { font-weight: 700; letter-spacing: -.02em; }
+  .b .brand span { background: #FDE047; padding: 0 4px; border: 2px solid #000; }
+  .b .card { background: #fff; border: 3px solid #000; border-radius: 12px; box-shadow: 5px 5px 0 #000; }
+  .b .chip { background: #fff; border: 2px solid #000; border-radius: 8px; font-family: 'Silkscreen', monospace; box-shadow: 2px 2px 0 #000; }
+  .b .xp-top { font-family: 'Silkscreen', monospace; }
+  .b .bar { background: #fff; border: 2px solid #000; border-radius: 4px; }
+  .b .bar i { background: repeating-linear-gradient(90deg,#1A56DB 0 14px,#3B82F6 14px 16px); }
+  .b .icon { background: #EC4899; border: 3px solid #000; border-radius: 10px; color: #fff; }
+  .b .go { background: #FDE047; color: #000; border: 3px solid #000 !important; border-radius: 10px; font-weight: 700; box-shadow: 3px 3px 0 #000; }
+  .b .opt { border: 2px solid #000; border-radius: 10px; font-weight: 500; font-family: inherit; }
+  .b .opt.ok { background: #86EFAC; box-shadow: 3px 3px 0 #000; font-weight: 700; }
+  .b .bubble { background: #fff; border: 3px solid #000; border-radius: 12px; box-shadow: 3px 3px 0 #000; }
+  .b .hero h2 mark { background: #7C3AED; color: #fff; padding: 0 6px; }
+
+  /* ---------- C: Chameleon Teal ---------- */
+  .c { background: linear-gradient(160deg,#F0FDFA 0%,#ECFEFF 55%,#FFFBEB 100%); color: #134E4A; font-family: 'Nunito', sans-serif; }
+  .c h2, .c h3, .c .brand { font-family: 'Fredoka', sans-serif; font-weight: 700; }
+  .c .brand { color: #1E3A8A; } .c .brand span { color: #0D9488; }
+  .c::before { content: ''; position: absolute; width: 260px; height: 260px; right: -80px; top: 120px; border-radius: 50%; background: radial-gradient(#99F6E4, transparent 70%); opacity: .6; }
+  .c > * { position: relative; }
+  .c .card { background: rgba(255,255,255,.9); border-radius: 20px; border: 1px solid #CCFBF1; box-shadow: 0 10px 25px rgba(13,148,136,.12); }
+  .c .chip { background: #fff; border-radius: 999px; font-weight: 800; border: 1px solid #CCFBF1; }
+  .c .bar { background: #CCFBF1; border-radius: 99px; }
+  .c .bar i { background: linear-gradient(90deg,#14B8A6,#0D9488 60%,#F59E0B); border-radius: 99px; }
+  .c .icon { background: #FEF3C7; border-radius: 14px; color: #B45309; }
+  .c .go { background: #0D9488; color: #fff; border-radius: 14px; font-weight: 800; font-family: 'Fredoka', sans-serif; font-size: 14px; }
+  .c .opt { border-radius: 14px; border: 2px solid #CCFBF1; color: #134E4A; font-weight: 600; font-family: inherit; }
+  .c .opt.ok { border-color: #0D9488; background: #CCFBF1; font-weight: 800; }
+  .c .bubble { background: #1E3A8A; color: #fff; border-radius: 18px 18px 18px 4px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="flame" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S9 11 11 11c0-3 1-6 1-9z"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/><circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/></symbol>
+    <symbol id="cup" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/></symbol>
+  </defs>
+</svg>
+
+<div class="intro">
+  <h1>PolyGo — 3 tasarım yönü</h1>
+  <p>Her panel aynı içeriği gösteriyor: üst bar (seri, XP, token), giriş başlığı, seviye çubuğu, bir görev kartı, bir quiz sorusu ve Poly. Sadece görsel dil değişiyor. Poly hepsinde bir bukalemun; rengi seviyeyle değişiyor (bugünkü sistemdeki gibi).</p>
+</div>
+
+<div class="grid">
+
+  <!-- A -->
+  <section>
+    <div class="label"><span>A · Clay Pop</span><span>yumuşak 3D, şeker gibi</span></div>
+    <div class="frame a">
+      <div class="nav">
+        <div class="brand">Poly<span>Go</span></div>
+        <div class="stats">
+          <span class="chip" style="color:#EA580C"><svg><use href="#flame"/></svg>7</span>
+          <span class="chip" style="color:#CA8A04"><svg><use href="#coin"/></svg>120</span>
+        </div>
+      </div>
+      <div class="hero"><h2>Speak it. Play it.<br>Level up.</h2><p>AI missions that feel like a game — and work like a tutor.</p></div>
+      <div class="card xp"><div class="xp-top"><b>Level 4 · Explorer</b><span>1,440 / 2,000 XP</span></div><div class="bar"><i></i></div></div>
+      <div class="card mission"><div class="icon"><svg><use href="#cup"/></svg></div><div><h3>Ordering Coffee</h3><small>A1 · Daily life · +30 XP</small></div><button class="go">Start</button></div>
+      <div class="card quiz"><div class="q"><b>“¿Dónde está la estación?”</b> means…</div>
+        <button class="opt">Where is the beach?</button>
+        <button class="opt ok">Where is the station? ✓</button>
+        <button class="opt">What time is it?</button></div>
+      <div class="poly-row">
+        <svg class="poly" viewBox="0 0 120 120" style="--skin:#22C55E;--skin2:#15803D"><use href="#poly-clay"/></svg>
+        <div class="bubble">Nice! That's a <b>7-day streak</b>.</div>
+      </div>
+    </div>
+    <div class="swatches"><span style="background:#4F46E5"></span><span style="background:#16A34A"></span><span style="background:#EEF2FF"></span><span style="background:#312E81"></span><span style="background:#F59E0B"></span></div>
+    <p class="notes"><b>His:</b> yumuşak, oyuncak gibi, bastıkça "çöken" butonlar. <b>Font:</b> Nunito Black + DM Sans. <b>Artı:</b> en sıcak ve davetkâr; dil uygulamalarında çok iyi çalışan bir dil. <b>Eksi:</b> mevcut siteden en uzak olanı; logo ile de uyumsuz.</p>
+  </section>
+
+  <!-- B -->
+  <section>
+    <div class="label"><span>B · Quest Brutal</span><span>bugünkü oyun kartlarının evrimi</span></div>
+    <div class="frame b">
+      <div class="nav">
+        <div class="brand">Poly<span>Go</span></div>
+        <div class="stats">
+          <span class="chip" style="color:#EA580C"><svg><use href="#flame"/></svg>7</span>
+          <span class="chip" style="color:#CA8A04"><svg><use href="#coin"/></svg>120</span>
+        </div>
+      </div>
+      <div class="hero"><h2>Speak it. Play it.<br><mark>Level up.</mark></h2><p>AI missions that feel like a game — and work like a tutor.</p></div>
+      <div class="card xp"><div class="xp-top"><b>LVL 4 EXPLORER</b><span>1440/2000 XP</span></div><div class="bar"><i></i></div></div>
+      <div class="card mission"><div class="icon"><svg><use href="#cup"/></svg></div><div><h3>Ordering Coffee</h3><small>A1 · Daily life · +30 XP</small></div><button class="go">START →</button></div>
+      <div class="card quiz"><div class="q"><b>“¿Dónde está la estación?”</b> means…</div>
+        <button class="opt">Where is the beach?</button>
+        <button class="opt ok">Where is the station? ✓</button>
+        <button class="opt">What time is it?</button></div>
+      <div class="poly-row">
+        <svg class="poly" viewBox="0 0 120 120" style="--skin:#3B82F6;--skin2:#1D4ED8"><use href="#poly-brutal"/></svg>
+        <div class="bubble">Nice! That's a <b>7-day streak</b>.</div>
+      </div>
+    </div>
+    <div class="swatches"><span style="background:#FDE047"></span><span style="background:#1A56DB"></span><span style="background:#EC4899"></span><span style="background:#7C3AED"></span><span style="background:#000"></span></div>
+    <p class="notes"><b>His:</b> cesur, enerjik, "oyun konsolu" havası; kalın siyah çizgiler, sert gölgeler. <b>Font:</b> Space Grotesk + piksel font yalnızca XP/rozetlerde. <b>Artı:</b> bugünkü Mission Hub ve Poly çizim stiliyle (kalın siyah kontur) birebir aynı DNA; en az "kırılma". <b>Eksi:</b> uzun okuma metinlerinde yorucu olabilir, dikkatli dozlamak gerek.</p>
+  </section>
+
+  <!-- C -->
+  <section>
+    <div class="label"><span>C · Chameleon Teal</span><span>logodan türetilmiş, ferah</span></div>
+    <div class="frame c">
+      <div class="nav">
+        <div class="brand">Poly<span>Go</span></div>
+        <div class="stats">
+          <span class="chip" style="color:#EA580C"><svg><use href="#flame"/></svg>7</span>
+          <span class="chip" style="color:#B45309"><svg><use href="#coin"/></svg>120</span>
+        </div>
+      </div>
+      <div class="hero"><h2>Speak it. Play it.<br>Level up.</h2><p>AI missions that feel like a game — and work like a tutor.</p></div>
+      <div class="card xp"><div class="xp-top"><b>Level 4 · Explorer</b><span>1,440 / 2,000 XP</span></div><div class="bar"><i></i></div></div>
+      <div class="card mission"><div class="icon"><svg><use href="#cup"/></svg></div><div><h3>Ordering Coffee</h3><small>A1 · Daily life · +30 XP</small></div><button class="go">Start</button></div>
+      <div class="card quiz"><div class="q"><b>“¿Dónde está la estación?”</b> means…</div>
+        <button class="opt">Where is the beach?</button>
+        <button class="opt ok">Where is the station? ✓</button>
+        <button class="opt">What time is it?</button></div>
+      <div class="poly-row">
+        <svg class="poly" viewBox="0 0 120 120" style="--skin:#14B8A6;--skin2:#0F766E"><use href="#poly-soft"/></svg>
+        <div class="bubble">Nice! That's a <b>7-day streak</b>.</div>
+      </div>
+    </div>
+    <div class="swatches"><span style="background:#0D9488"></span><span style="background:#1E3A8A"></span><span style="background:#F59E0B"></span><span style="background:#F0FDFA"></span><span style="background:#FB7185"></span></div>
+    <p class="notes"><b>His:</b> ferah, dostça, biraz daha "olgun" eğlence; yuvarlak Fredoka başlıklar. <b>Font:</b> Fredoka + Nunito. <b>Artı:</b> mevcut logonun teal/lacivert renkleriyle uyumlu, kariyer odaklı yetişkin kullanıcıya da hitap eder. <b>Eksi:</b> diğer ikisine göre daha az "oyun" hissi.</p>
+  </section>
+</div>
+
+<!-- Poly variants -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="poly-clay" viewBox="0 0 120 120">
+      <path d="M22 92c-14 0-16-20-2-20 8 0 8 10 2 10" fill="none" stroke="var(--skin2)" stroke-width="9" stroke-linecap="round"/>
+      <ellipse cx="62" cy="92" rx="30" ry="22" fill="#E0E7FF"/>
+      <path d="M38 34q24-26 48 0" fill="var(--skin2)"/>
+      <ellipse cx="62" cy="56" rx="36" ry="30" fill="var(--skin)"/>
+      <ellipse cx="52" cy="44" rx="14" ry="6" fill="#fff" opacity=".35"/>
+      <circle cx="40" cy="48" r="13" fill="#fff"/><circle cx="84" cy="48" r="13" fill="#fff"/>
+      <circle cx="42" cy="50" r="6.5" fill="#1E1B4B"/><circle cx="82" cy="50" r="6.5" fill="#1E1B4B"/>
+      <circle cx="44" cy="47" r="2.2" fill="#fff"/><circle cx="84" cy="47" r="2.2" fill="#fff"/>
+      <path d="M50 68q12 10 24 0" fill="none" stroke="#1E1B4B" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="34" cy="64" r="4" fill="#F9A8D4" opacity=".7"/><circle cx="90" cy="64" r="4" fill="#F9A8D4" opacity=".7"/>
+    </symbol>
+    <symbol id="poly-brutal" viewBox="0 0 120 120">
+      <path d="M22 92c-14 0-16-20-2-20 8 0 8 10 2 10" fill="none" stroke="#000" stroke-width="12" stroke-linecap="round"/>
+      <path d="M22 92c-14 0-16-20-2-20 8 0 8 10 2 10" fill="none" stroke="var(--skin)" stroke-width="6" stroke-linecap="round"/>
+      <rect x="34" y="74" width="56" height="38" rx="16" fill="#F1F5F9" stroke="#000" stroke-width="4"/>
+      <path d="M40 34q22-26 44 0z" fill="var(--skin2)" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+      <ellipse cx="62" cy="56" rx="36" ry="28" fill="var(--skin)" stroke="#000" stroke-width="4"/>
+      <circle cx="38" cy="44" r="13" fill="#fff" stroke="#000" stroke-width="4"/><circle cx="86" cy="44" r="13" fill="#fff" stroke="#000" stroke-width="4"/>
+      <circle cx="40" cy="46" r="6" fill="#000"/><circle cx="84" cy="46" r="6" fill="#000"/>
+      <circle cx="42" cy="43" r="2" fill="#fff"/><circle cx="86" cy="43" r="2" fill="#fff"/>
+      <path d="M48 66q14 12 28 0" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="poly-soft" viewBox="0 0 120 120">
+      <path d="M22 92c-14 0-16-20-2-20 8 0 8 10 2 10" fill="none" stroke="var(--skin2)" stroke-width="8" stroke-linecap="round"/>
+      <rect x="36" y="74" width="52" height="36" rx="18" fill="#1E3A8A"/>
+      <rect x="50" y="88" width="24" height="10" rx="5" fill="#fff" opacity=".2"/>
+      <path d="M40 34q22-24 44 0z" fill="var(--skin2)"/>
+      <ellipse cx="62" cy="56" rx="35" ry="28" fill="var(--skin)"/>
+      <circle cx="40" cy="46" r="12" fill="#fff"/><circle cx="84" cy="46" r="12" fill="#fff"/>
+      <circle cx="42" cy="48" r="6" fill="#134E4A"/><circle cx="82" cy="48" r="6" fill="#134E4A"/>
+      <circle cx="44" cy="45" r="2" fill="#fff"/><circle cx="84" cy="45" r="2" fill="#fff"/>
+      <path d="M50 66q12 9 24 0" fill="none" stroke="#134E4A" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+</body>
+</html>
