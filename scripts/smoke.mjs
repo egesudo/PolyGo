@@ -40,7 +40,7 @@ for (const width of [800, 1100, 1300]) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
   await settle();
-  const link = () => page.locator('nav').getByRole('button', { name: 'Practice Test & Conversation' }).locator('visible=true').first();
+  const link = () => page.locator('nav').getByRole('link', { name: 'Missions', exact: true }).locator('visible=true').first();
   if ((await link().count()) === 0) {
     const toggle = page.getByRole('button', { name: 'Open menu' });
     if (await toggle.isVisible()) {
@@ -55,6 +55,20 @@ for (const width of [800, 1100, 1300]) {
   }
   check(reached, `at ${width}px the menu leads to Missions`);
 }
+
+// Shell: no sales banner, nav fits at 1280px, keyboard focus is visible.
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+await settle();
+check(!(await page.locator('body').innerText()).includes('FRIDAY'), 'no Friday sale banner');
+const navFits = await page.locator('nav').first().evaluate((n) => n.scrollWidth <= n.clientWidth);
+check(navFits, 'nav does not overflow at 1280px');
+await page.keyboard.press('Tab');
+const focusRing = await page.evaluate(() => {
+  const s = getComputedStyle(document.activeElement);
+  return { style: s.outlineStyle, width: s.outlineWidth };
+});
+check(focusRing.style !== 'none' && focusRing.width === '3px', `first Tab stop shows a 3px focus ring (${focusRing.style} ${focusRing.width})`);
 
 check(pageErrors.length === 0, `no uncaught page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
 await browser.close();

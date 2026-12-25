@@ -1,51 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Search, 
-  Globe, 
-  Users, 
-  Star, 
-  Clock, 
-  Filter, 
-  ChevronRight, 
-  ArrowRight, 
-  TrendingUp, 
-  ShieldCheck,
-  Briefcase,
-  Cpu,
-  Stethoscope,
-  Scale,
-  Menu,
-  X,
-  Play,
-  Plane,
-  Utensils,
-  Coins,
-  GraduationCap,
-  Shirt,
-  Heart,
-  LayoutDashboard,
-  BookOpen,
-  Target,
-  Award,
-  Settings,
-  Zap,
-  Calendar,
-  FileText,
-  CheckCircle2,
-  Timer,
-  BarChart3,
-  ChevronLeft,
-  Trash2,
-  Sparkles,
-  Plus,
-  Edit,
-  BookMarked,
-  Check,
-  MessageSquare,
-} from 'lucide-react';
 import type { XpResult } from './lib/xp';
-import { isGuest } from './lib/session';
 import { supabase, signInWithGoogle } from './supabaseClient';
 import { Tutor } from './data';
 import PolyCompanion from './components/PolyCompanion';
@@ -66,12 +21,13 @@ import { GiftsView } from './views/GiftsView';
 import PracticeTestsView from './views/PracticeTestsView';
 import WorldExplorerView from './views/WorldExplorerView';
 
-import { LEGAL_CONTENT } from './data/legal';
 import { Routes, Route, useLocation, useNavigate } from 'react-router';
 import type { View } from './types';
 import { VIEW_PATHS, VIEW_TITLES, viewForPath } from './routes';
 import NotFoundView from './views/NotFoundView';
 import RequireSession from './components/RequireSession';
+import { AppNav } from './shell/AppNav';
+import { AppFooter } from './shell/AppFooter';
 
 
 // --- CONFIGURATION ---
@@ -80,12 +36,8 @@ export default function App() {
   const location = useLocation();
   const routerNavigate = useNavigate();
   const view = viewForPath(location.pathname);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [session, setSession] = useState<any>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
-  const guest = isGuest(session);
-  const [showCampaign, setShowCampaign] = useState(true);
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [isPolyCelebrating, setIsPolyCelebrating] = useState(false);
   const [polyStatus, setPolyStatus] = useState<'idle' | 'correct' | 'wrong' | 'levelUp'>('idle');
@@ -132,9 +84,6 @@ export default function App() {
   }, [retrievalStats.tokens]);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handleScroll);
-
     // Initial session check
     supabase.auth.getSession()
       .then(({ data: { session } }) => {
@@ -155,7 +104,6 @@ export default function App() {
     });
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
       subscription.unsubscribe();
     };
   }, []);
@@ -194,7 +142,6 @@ export default function App() {
 
   const navigate = (newView: View) => {
     routerNavigate(VIEW_PATHS[newView]);
-    setIsMenuOpen(false);
     window.scrollTo(0, 0);
   };
 
@@ -272,121 +219,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Campaign Banner - Weekly Friday Campaign */}
-      <AnimatePresence>
-        {showCampaign && new Date().getDay() === 5 && (
-          <motion.div 
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="bg-accent text-white py-2 px-4 text-center text-sm font-bold relative z-[60] flex items-center justify-center gap-4"
-          >
-            <Zap size={16} className="animate-pulse" />
-            <span>FRIDAY FLASH SALE: 20% OFF all lesson packages! Use code: FRIDAY20</span>
-            <button onClick={() => setShowCampaign(false)} className="absolute right-4 hover:bg-white/20 p-1 rounded-full">
-              <X size={14} />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Navigation */}
-      <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'glass py-2 shadow-sm border-b border-slate-200/50' : 'bg-transparent py-4'} ${showCampaign && new Date().getDay() === 5 ? 'mt-9' : ''}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          <button className="flex items-center group transition-all duration-300 overflow-visible" onClick={() => navigate('home')}>
-            <Logo />
-          </button>
-
-          {/* Desktop Nav */}
-          <div className="hidden xl:flex items-center gap-x-5">
-            <button onClick={() => navigate('home')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'home' ? 'text-primary' : 'text-slate-600'}`}>Home</button>
-            <button onClick={() => navigate('browse')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'browse' ? 'text-primary' : 'text-slate-600'}`}>Tutors</button>
-            <div className="h-4 w-px bg-slate-200 opacity-50 -mx-1"></div>
-            <button onClick={() => navigate('practice-tests')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'practice-tests' ? 'text-primary' : 'text-slate-600'}`}>Practice Test & Conversation</button>
-            <button onClick={() => navigate('explorer')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'explorer' ? 'text-primary' : 'text-slate-600'}`}>World Explorer</button>
-            <button onClick={() => navigate('vocabulary')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'vocabulary' ? 'text-primary' : 'text-slate-600'}`}>My Vocabulary</button>
-            <div className="h-4 w-px bg-slate-200 opacity-50 -mx-1"></div>
-            <button onClick={() => navigate('pricing')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'pricing' ? 'text-primary' : 'text-slate-600'}`}>Pricing</button>
-            <button onClick={() => navigate('packages')} className={`text-sm font-semibold hover:text-primary transition-colors ${view === 'packages' ? 'text-primary' : 'text-slate-600'}`}>Packages</button>
-            <button onClick={() => navigate('gifts')} className={`text-sm font-bold text-accent animate-pulse hover:text-accent/80 transition-colors flex items-center gap-1`}>
-              <Heart size={14} fill="currentColor" /> Gift Lessons
-            </button>
-          </div>
-
-          <div className="hidden xl:flex items-center gap-4">
-            {session && !guest ? (
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 bg-yellow-50 text-yellow-700 px-3 py-1.5 rounded-full border border-yellow-100 shadow-sm cursor-default" title="Your Token Balance">
-                  <Coins size={14} className="text-yellow-600" />
-                  <span className="text-xs font-black">{userState.tokens}</span>
-                </div>
-                <button className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors" onClick={() => navigate('dashboard')}>
-                  <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-bold">
-                    {session.user.email?.[0].toUpperCase()}
-                  </div>
-                  <span className="text-xs font-bold text-slate-600 truncate max-w-[100px]">{session.user.user_metadata?.full_name || session.user.email?.split('@')[0]}</span>
-                </button>
-                <button onClick={handleSignOut} className="text-sm font-semibold text-rose-500 hover:text-rose-600 transition-colors">Sign Out</button>
-              </div>
-            ) : (
-              <>
-                <button onClick={() => navigate('auth')} className="text-sm font-semibold text-slate-600 hover:text-primary transition-colors">Log in</button>
-                <button onClick={() => routerNavigate('/auth?mode=signup')} className="bg-primary text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95">{guest && session ? 'Save progress' : 'Get Started'}</button>
-              </>
-            )}
-          </div>
-
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            className="xl:hidden p-2 text-slate-600"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={isMenuOpen}
-            aria-controls="mobile-menu"
-          >
-            {isMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-          </button>
-        </div>
-
-        {/* Mobile Nav */}
-        <AnimatePresence>
-          {isMenuOpen && (
-            <motion.div 
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              id="mobile-menu"
-              className="xl:hidden bg-white border-t border-slate-100 overflow-hidden"
-            >
-              <div className="px-4 py-6 flex flex-col gap-4">
-                <button onClick={() => navigate('home')} className="text-left text-lg font-semibold text-slate-900">Home</button>
-                <button onClick={() => navigate('browse')} className="text-left text-lg font-semibold text-slate-900">Browse Tutors</button>
-                <button onClick={() => navigate('practice-tests')} className="text-left text-lg font-semibold text-slate-900">Practice Test & Conversation</button>
-                <button onClick={() => navigate('explorer')} className="text-left text-lg font-semibold text-slate-900">World Explorer</button>
-                {session && <button onClick={() => navigate('vocabulary')} className="text-left text-lg font-semibold text-slate-900">My Vocabulary</button>}
-                {session && <button onClick={() => navigate('dashboard')} className="text-left text-lg font-semibold text-slate-900">My Dashboard</button>}
-                {session && !guest ? (
-                  <>
-                    <div className="flex items-center gap-3 py-3 border-t border-slate-50">
-                      <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold">
-                        {session.user.email?.[0].toUpperCase()}
-                      </div>
-                      <span className="font-bold text-slate-600 truncate">{session.user.email}</span>
-                    </div>
-                    <button onClick={handleSignOut} className="text-left text-lg font-semibold text-rose-500">Sign Out</button>
-                  </>
-                ) : (
-                  <>
-                    <button onClick={() => navigate('auth')} className="text-left text-lg font-semibold text-slate-900">Log in</button>
-                    <button onClick={() => { setIsMenuOpen(false); routerNavigate('/auth?mode=signup'); }} className="bg-primary text-white px-6 py-3 rounded-xl text-center font-bold">{guest && session ? 'Save progress' : 'Get Started'}</button>
-                  </>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </nav>
+      <AppNav session={session} xp={retrievalStats.xp} onSignOut={handleSignOut} />
 
       <main className="flex-grow pt-20">
         <AnimatePresence mode="wait">
@@ -448,65 +281,7 @@ export default function App() {
         onClose={() => setLegalModal(prev => ({ ...prev, isOpen: false }))} 
       />
 
-      {/* Footer */}
-      <footer className="bg-slate-900 text-white py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
-          <div className="col-span-1 md:col-span-1">
-            <div className="mb-8">
-              <Logo light />
-            </div>
-            <div className="space-y-4 text-slate-400 text-sm leading-relaxed mb-6">
-              <p className="font-bold text-white">{LEGAL_CONTENT.footer.platform}</p>
-              <p>{LEGAL_CONTENT.footer.org}</p>
-              <p>{LEGAL_CONTENT.footer.location}</p>
-              <p className="text-primary font-bold">{LEGAL_CONTENT.footer.email}</p>
-              <p className="text-xs italic border-l-2 border-slate-700 pl-3">
-                {LEGAL_CONTENT.footer.trustBadge}
-              </p>
-            </div>
-            <div className="flex gap-4">
-              {/* Social icons placeholder */}
-              <button className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary transition-colors"><Globe size={16} /></button>
-              <button className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary transition-colors"><Users size={16} /></button>
-            </div>
-          </div>
-          
-          <div>
-            <h4 className="font-bold mb-6">Platform</h4>
-            <ul className="space-y-4 text-slate-400 text-sm">
-              <li><button onClick={() => navigate('browse')} className="hover:text-white transition-colors">Find a Tutor</button></li>
-              <li><button onClick={() => navigate('pricing')} className="hover:text-white transition-colors">Membership Plans</button></li>
-              <li><button onClick={() => navigate('packages')} className="hover:text-white transition-colors">Lesson Packages</button></li>
-              <li><button onClick={() => navigate('gifts')} className="hover:text-white transition-colors">Gift Lessons</button></li>
-              <li><button onClick={() => navigate('practice-tests')} className="hover:text-white transition-colors">Practice Test & Conversation</button></li>
-              {session && <li><button onClick={() => navigate('vocabulary')} className="hover:text-white transition-colors">My Vocabulary</button></li>}
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-bold mb-6">Company</h4>
-            <ul className="space-y-4 text-slate-400 text-sm">
-              <li><button onClick={() => navigate('about')} className="hover:text-white transition-colors">About Us</button></li>
-              <li><button className="hover:text-white transition-colors">Careers</button></li>
-              <li><button className="hover:text-white transition-colors">Press</button></li>
-              <li><button onClick={() => navigate('contact')} className="hover:text-white transition-colors">Contact</button></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-bold mb-6">Support</h4>
-            <ul className="space-y-4 text-slate-400 text-sm">
-              <li><button className="hover:text-white transition-colors">Help Center</button></li>
-              <li><button onClick={() => setLegalModal({ isOpen: true, type: 'tos' })} className="hover:text-white transition-colors">Terms of Service</button></li>
-              <li><button onClick={() => setLegalModal({ isOpen: true, type: 'privacy' })} className="hover:text-white transition-colors">Privacy Policy</button></li>
-              <li><button onClick={() => window.dispatchEvent(new CustomEvent('openCookieSettings'))} className="hover:text-white transition-colors">Cookie Settings</button></li>
-            </ul>
-          </div>
-        </div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-8 border-t border-slate-800 text-center text-slate-500 text-xs">
-          © 2026 PolyGo Marketplace. All rights reserved.
-        </div>
-      </footer>
+      <AppFooter onOpenLegal={(type) => setLegalModal({ isOpen: true, type })} />
     </div>
   );
 }

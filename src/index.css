@@ -69,10 +69,6 @@
   }
 }
 
-.glass {
-  @apply bg-white/70 backdrop-blur-[20px] border border-white/40;
-}
-
 .animate-pulse-slow {
   animation: pulseSlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
