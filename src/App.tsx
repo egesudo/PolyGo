@@ -44,7 +44,7 @@ import {
   Check,
   MessageSquare,
 } from 'lucide-react';
-import { GoogleGenAI, Type } from "@google/genai";
+import type { XpResult } from './lib/xp';
 import { validateEmail, validatePassword } from './lib/validation';
 import { guards } from './services/rateLimiter';
 import { supabase, signInWithGoogle } from './supabaseClient';
@@ -95,46 +95,20 @@ export default function App() {
     tokens: 50
   });
 
-  const xpPerLevel = 500;
-  
-  const updateStatsWithXP = (xpGain: number, missionComplete: boolean = false) => {
+  // XP is awarded by the server (award_xp); this applies its result to the UI.
+  const applyXpResult = (result: XpResult | null) => {
+    if (!result) return;
     setRetrievalStats(prev => {
-      const newXP = prev.xp + xpGain;
-      const newLevel = Math.floor(newXP / xpPerLevel) + 1;
-      const leveledUp = newLevel > prev.level;
-      
-      if (leveledUp || (missionComplete && xpGain > 0)) {
+      const leveledUp = result.level > prev.level;
+      if (result.awarded > 0 || leveledUp) {
         setIsPolyCelebrating(true);
         setTimeout(() => setIsPolyCelebrating(false), 5000);
         if (leveledUp) setPolyStatus('levelUp');
       }
-
-      const newState = {
-        ...prev,
-        xp: newXP,
-        level: newLevel,
-        streak: missionComplete ? prev.streak + 1 : prev.streak
-      };
-
-      // Persist to Supabase if session exists
-      if (session?.user) {
-        supabase.from('profiles')
-          .update({ 
-            xp: newState.xp, 
-            level: newState.level, 
-            streak: newState.streak,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', session.user.id)
-          .then(({ error }) => {
-            if (error) console.error("Error updating profile:", error.message);
-          });
-      }
-
-      return newState;
+      return { ...prev, xp: result.xp, level: result.level, streak: result.streak };
     });
   };
-  
+
   // User state for UI (mirrors profile)
   const [userState, setUserState] = useState({
     tokens: 50,
@@ -212,26 +186,9 @@ export default function App() {
             .eq('id', session.user.id)
             .single();
           
-          if (error && (error.code === 'PGRST116' || error.message.includes('No rows found'))) {
-            // Create user profile if doesn't exist
-            const initialProfile = {
-              id: session.user.id,
-              xp: 0,
-              level: 1,
-              streak: 0,
-              tokens: 50
-            };
-            const { error: insertError } = await supabase.from('profiles').insert([initialProfile]);
-            if (!insertError) {
-              setRetrievalStats({
-                correct: 0,
-                total: 0,
-                xp: initialProfile.xp,
-                streak: initialProfile.streak,
-                level: initialProfile.level,
-                tokens: initialProfile.tokens
-              });
-            }
+          if (error) {
+            // The profile row is created by a database trigger on signup.
+            console.error("Profile fetch error:", error.message);
           } else if (data) {
             setRetrievalStats({
               correct: 0,
@@ -446,7 +403,7 @@ export default function App() {
               navigate={navigate} 
               retrievalStats={retrievalStats}
               setRetrievalStats={setRetrievalStats}
-              updateStatsWithXP={updateStatsWithXP}
+              onXp={applyXpResult}
               setIsAiProcessing={setIsAiProcessing}
               setPolyStatus={setPolyStatus}
               view={view}
@@ -458,7 +415,7 @@ export default function App() {
             <WorldExplorerView 
               session={session} 
               navigate={navigate} 
-              updateStatsWithXP={updateStatsWithXP}
+              onXp={applyXpResult}
             />
           )}
           {view === 'vocabulary' && (

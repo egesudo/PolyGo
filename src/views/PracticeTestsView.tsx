@@ -26,7 +26,11 @@ import {
   Cpu,
   Award
 } from 'lucide-react';
-import { GoogleGenAI } from "@google/genai";
+import { callAi, AiError } from '../lib/aiClient';
+import { ensureSession } from '../lib/session';
+import { awardXp, type XpResult } from '../lib/xp';
+import { toCefr } from '../lib/levels';
+import AiErrorNotice from '../components/AiErrorNotice';
 import { View } from '../types';
 import PolyCompanion from '../components/PolyCompanion';
 
@@ -37,7 +41,7 @@ interface PracticeTestsViewProps {
   navigate: (v: View) => void;
   retrievalStats: any;
   setRetrievalStats: any;
-  updateStatsWithXP: (xp: number, mission?: boolean) => void;
+  onXp: (result: XpResult | null) => void;
   setIsAiProcessing: (v: boolean) => void;
   setPolyStatus: (s: 'idle' | 'correct' | 'wrong' | 'levelUp') => void;
   view: string;
@@ -50,7 +54,7 @@ export default function PracticeTestsView({
   navigate, 
   retrievalStats, 
   setRetrievalStats, 
-  updateStatsWithXP, 
+  onXp, 
   setIsAiProcessing,
   setPolyStatus,
   view,
@@ -77,44 +81,28 @@ export default function PracticeTestsView({
     setIsAiProcessing(v);
   };
   
+  const [testError, setTestError] = useState<AiError | null>(null);
+  const [testAttempt, setTestAttempt] = useState(0);
+
   // Practice Test Generation Effect
   React.useEffect(() => {
+    let cancelled = false;
     async function generateQuestions() {
       if (step === 'assessment-interface' && selectedTest && dynamicQuestions.length === 0) {
         setGenerating(true);
+        setTestError(null);
         try {
-          const apiKey = process.env.GEMINI_API_KEY;
-          if (!apiKey) throw new Error("API Key missing");
-          const ai = new GoogleGenAI({ apiKey });
-          
-          const prompt = `Generate a rigorous practice test with 10 multiple-choice questions.
-          Target: ${selectedTest.name} (${selectedDifficulty} level).
-          Type: ${selectedTest.type === 'language' ? 'General Language Proficiency' : 'Job-Specific Technical Proficiency'}.
-          
-          Provide questions that are logical, challenging, and strictly appropriate for the ${selectedDifficulty} level.
-          Return ONLY a JSON array of objects with this structure:
-          [{ "id": number, "question": "string", "options": ["string", "string", "string", "string"], "correct": number (0-3 index) }]`;
-
-          const response = await ai.models.generateContent({
-             model: "gemini-3-flash-preview",
-             contents: [{ role: 'user', parts: [{ text: prompt }] }]
+          const questions = await callAi<{ question: string; options: string[]; correct: number }[]>('practice-test', {
+            testName: selectedTest.name,
+            level: toCefr(selectedDifficulty),
+            kind: selectedTest.type === 'language' ? 'language' : 'job',
           });
-          const text = response.text || "[]";
-          const jsonMatch = text.match(/\[.*\]/s);
-          if (jsonMatch) {
-            setDynamicQuestions(JSON.parse(jsonMatch[0]));
-          }
+          if (!cancelled) setDynamicQuestions(questions.map((q, i) => ({ id: i, ...q })));
         } catch (err) {
           console.error("Failed to generate questions:", err);
-          // Fallback to minimal mock if AI fails
-          setDynamicQuestions(Array(10).fill(0).map((_, i) => ({
-             id: i,
-             question: `Error generating AI question. Contact support.`,
-             options: ['A', 'B', 'C', 'D'],
-             correct: 0
-          })));
+          if (!cancelled) setTestError(err instanceof AiError ? err : new AiError('upstream', 'The AI tutor is busy, please try again.'));
         } finally {
-          setGenerating(false);
+          if (!cancelled) setGenerating(false);
         }
       }
     }
@@ -124,57 +112,44 @@ export default function PracticeTestsView({
     } else if (step !== 'results') {
       setDynamicQuestions([]);
       setCurrentQuestionIndex(0);
+      setTestError(null);
     }
-  }, [step, selectedTest, selectedDifficulty]);
+    return () => { cancelled = true; };
+  }, [step, selectedTest, selectedDifficulty, testAttempt]);
 
   const [dbScenarios, setDbScenarios] = useState<any[]>([]);
   const [aiScenarios, setAiScenarios] = useState<any[]>([]);
   const [isGeneratingMissions, setIsGeneratingMissions] = useState(false);
   
+  const [missionsError, setMissionsError] = useState<AiError | null>(null);
+
   const generateMissions = async (isRegeneration = false) => {
     setIsGeneratingMissions(true);
     setGenerating(true);
+    setMissionsError(null);
     if (isRegeneration) setAiScenarios([]);
     
     try {
-      const apiKey = process.env.GEMINI_API_KEY;
-      if (!apiKey) throw new Error("API Key missing");
-      const ai = new GoogleGenAI({ apiKey });
-      
-      const roleContext = retrievalConfig.path === 'job' ? `Role: ${selectedRole?.name}` : 'General Path (Daily/Social)';
-      const prompt = `Generate 3 diverse and engaging practice conversation scenarios for a language learning app.
-      
-      Language: ${retrievalConfig.language}
-      Level: ${retrievalConfig.level} (use CEFR codes like A1, B1, C1 in the output)
-      Track: ${retrievalConfig.path === 'job' ? 'Professional' : 'Social/Daily'}
-      ${roleContext}
-      
-      Return ONLY a JSON array of objects with this structure:
-      [{ 
-        "id": "ai-gen-" + Date.now() + Math.random(), 
-        "title": "Short catchy title", 
-        "description": "2-sentence mission objective/scenario description", 
-        "path": "${retrievalConfig.path === 'job' ? 'Job' : 'Direct'}", 
-        "role": "${selectedRole?.name || ''}", 
-        "difficulty": "${retrievalConfig.level}", 
-        "xp_reward": 50 
-      }]
-      
-      Make sure the scenarios are relevant to the selected role/track and level.`;
-
-      const response = await ai.models.generateContent({
-         model: "gemini-3-flash-preview",
-         contents: [{ role: 'user', parts: [{ text: prompt }] }]
+      const isJob = retrievalConfig.path === 'job';
+      const generated = await callAi<{ title: string; description: string }[]>('mission-scenarios', {
+        language: retrievalConfig.language,
+        level: toCefr(retrievalConfig.level),
+        track: isJob ? 'job' : 'direct',
+        ...(isJob && selectedRole?.name ? { role: selectedRole.name } : {}),
       });
-      
-      const text = response.text || "[]";
-      const jsonMatch = text.match(/\[.*\]/s);
-      if (jsonMatch) {
-        const missions = JSON.parse(jsonMatch[0]);
-        setAiScenarios(prev => isRegeneration ? missions : [...prev, ...missions]);
-      }
+      const stamp = Date.now();
+      const missions = generated.map((m, i) => ({
+        ...m,
+        id: `ai-gen-${stamp}-${i}`,
+        path: isJob ? 'Job' : 'Direct',
+        role: selectedRole?.name || '',
+        difficulty: toCefr(retrievalConfig.level),
+        xp_reward: 50,
+      }));
+      setAiScenarios(prev => isRegeneration ? missions : [...prev, ...missions]);
     } catch (err) {
       console.error("Failed to generate AI missions:", err);
+      setMissionsError(err instanceof AiError ? err : new AiError('upstream', 'The AI tutor is busy, please try again.'));
     } finally {
       setIsGeneratingMissions(false);
       setGenerating(false);
@@ -224,20 +199,27 @@ export default function PracticeTestsView({
     setMissionXP(0);
     setRemainingTurns(7);
     
-    // Create session in DB
-    if (session?.user) {
+    setMissionError(null);
+    setHints([]);
+    setCurrentSessionId(null);
+
+    // Create the session in the DB (a guest session is opened if needed).
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(scenario.id));
+    try {
+      await ensureSession();
       const { data, error } = await supabase
         .from('retrieval_sessions')
         .insert([{
-          user_id: session.user.id,
-          scenario_id: scenario.id,
+          ...(isUuid ? { scenario_id: scenario.id } : {}),
+          scenario_title: scenario.title,
           turns_remaining: 7
         }])
         .select()
         .single();
-      
       if (data) setCurrentSessionId(data.id);
       if (error) console.error("Error creating session:", error.message);
+    } catch (err) {
+      console.error("Could not start a session:", (err as Error).message);
     }
     
     setStep('mission-interface');
@@ -246,128 +228,77 @@ export default function PracticeTestsView({
   const [retrievalDialogue, setRetrievalDialogue] = useState<any[]>([]);
   const [userRetrievalInput, setUserRetrievalInput] = useState('');
 
-  const submitRetrievalTurn = async () => {
-    if (!userRetrievalInput.trim()) return;
+  const [missionError, setMissionError] = useState<AiError | null>(null);
+  const [pendingTurn, setPendingTurn] = useState<string | null>(null);
+
+  const finishMission = async () => {
+    if (currentSessionId) {
+      const { error } = await supabase
+        .from('retrieval_sessions')
+        .update({ status: 'completed', turns_remaining: 0, accumulated_xp: missionXP })
+        .eq('id', currentSessionId);
+      if (error) {
+        console.error("Error completing session:", error.message);
+      } else {
+        onXp(await awardXp('mission', currentSessionId));
+      }
+    }
+    setPolyStatus('correct');
+    setTimeout(() => setStep('results'), 3000);
+  };
+
+  const submitRetrievalTurn = async (retryMessage?: string) => {
+    const message = (retryMessage ?? userRetrievalInput).trim();
+    if (!message) return;
     
     setGenerating(true);
-    const userTurn = { role: 'user', content: userRetrievalInput };
-    setRetrievalDialogue(prev => [...prev, userTurn]);
-    setUserRetrievalInput('');
-
-    // Save user log to DB
-    if (currentSessionId) {
-      supabase.from('retrieval_logs').insert([{
-        session_id: currentSessionId,
-        role: 'user',
-        content: userTurn.content
-      }]).then(({ error }) => {
-        if (error) console.error("Error saving user log:", error.message);
-      });
+    setMissionError(null);
+    const history = retrievalDialogue.slice(-20).map(d => ({ role: d.role === 'ai' ? 'ai' : 'user', content: String(d.content).slice(0, 1000) }));
+    if (!retryMessage) {
+      setRetrievalDialogue(prev => [...prev, { role: 'user', content: message }]);
+      setUserRetrievalInput('');
+      if (currentSessionId) {
+        supabase.from('retrieval_logs').insert([{ session_id: currentSessionId, role: 'user', content: message }])
+          .then(({ error }) => { if (error) console.error("Error saving user log:", error.message); });
+      }
     }
 
-    setMissionXP(prev => prev + 25);
-    setRemainingTurns(prev => Math.max(0, prev - 1));
-
+    const isFinalTurn = remainingTurns <= 1;
     try {
-      const apiKey = process.env.GEMINI_API_KEY;
-      if (!apiKey) throw new Error("API Key missing");
-      const ai = new GoogleGenAI({ apiKey });
-
-      const isFinalTurn = remainingTurns <= 1;
-
-      const prompt = `Act as a realistic character in a two-person conversation for this language practice scenario.
-      Scenario: ${retrievalConfig.context}. 
-      Difficulty Level: ${retrievalConfig.level}. 
-      Target Language: ${retrievalConfig.language || 'English'}.
-      
-      The user is your conversation partner. 
-      Stay in character. Use natural, conversational language appropriate for the ${retrievalConfig.level} level.
-      Keep your response relatively short so the user isn't overwhelmed.
-      Provide your response in the target language.
-      
-      ${isFinalTurn ? 'CRITICAL: This is the FINAL turn of the conversation. Please wrap up the conversation naturally and say goodbye or give a concluding remark.' : 'Also, provide 3 "ALTERNATIVE_ANSWERS" (hints). Keep these hints EXTREMELY short (1-3 words), very simple, and relaxed.'}
-      
-      Format your response as:
-      NPC: [Response text]
-      FEEDBACK: [Brief correction or "Perfect!" if correct]
-      XP_AWARDED: [10-30 based on quality]
-      ${isFinalTurn ? '' : 'HINTS: [Hint 1] | [Hint 2] | [Hint 3]'}`;
-
-      const chatHistory = retrievalDialogue.map(d => ({
-        role: d.role === 'ai' ? 'model' : 'user',
-        parts: [{ text: d.content }]
-      }));
-
-      const response = await ai.models.generateContent({
-         model: "gemini-3-flash-preview",
-         contents: [
-            ...chatHistory,
-            { role: 'user', parts: [{ text: userTurn.content + "\n\n" + prompt }] }
-         ]
+      const turn = await callAi<{ reply: string; feedback: string; xp: number; hints: string[] }>('mission-turn', {
+        scenario: String(retrievalConfig.context).slice(0, 120),
+        level: toCefr(retrievalConfig.level),
+        language: retrievalConfig.language || 'English',
+        history,
+        message: message.slice(0, 1000),
+        finalTurn: isFinalTurn,
       });
-      const text = response.text || "";
-      
-      const npcMatch = text.match(/NPC:\s*(.*)/i);
-      const content = npcMatch ? npcMatch[1].split('FEEDBACK:')[0].trim() : text.split('FEEDBACK:')[0].trim();
-      
-      if (!isFinalTurn) {
-        const hintsMatch = text.match(/HINTS:\s*(.*)/i);
-        if (hintsMatch) {
-          setHints(hintsMatch[1].split('|').map(h => h.trim()));
-        }
-      } else {
-        const hintsMatch = text.match(/HINTS:\s*(.*)/i);
-        if (hintsMatch) {
-           setHints(hintsMatch[1].split('|').map(h => h.trim()));
-        } else {
-           setHints([]);
-        }
-      }
+      setPendingTurn(null);
+      setRetrievalDialogue(prev => [...prev, { role: 'ai', content: turn.reply, feedback: turn.feedback }]);
+      setHints(isFinalTurn ? [] : turn.hints ?? []);
+      // Per-turn XP is shown on screen only; the server awards the mission XP on completion.
+      setMissionXP(prev => prev + Math.max(0, Math.min(30, Math.round(turn.xp || 0))));
+      setRemainingTurns(prev => Math.max(0, prev - 1));
 
-      const aiResponse = { role: 'ai', content };
-      setRetrievalDialogue(prev => [...prev, aiResponse]);
-      
-      // Save AI log to DB
       if (currentSessionId) {
-        supabase.from('retrieval_logs').insert([{
-          user_id: session?.user?.id,
-          session_id: currentSessionId,
-          role: 'ai',
-          content: aiResponse.content
-        }]).then(({ error }) => {
-          if (error) console.error("Error saving AI log:", error.message);
-        });
-        
-        // Update session state
-        const updateData: any = {
-           turns_remaining: Math.max(0, remainingTurns - 1)
-        };
-        
-        if (isFinalTurn) {
-           updateData.status = 'completed';
+        supabase.from('retrieval_logs').insert([{ session_id: currentSessionId, role: 'ai', content: turn.reply }])
+          .then(({ error }) => { if (error) console.error("Error saving AI log:", error.message); });
+        if (!isFinalTurn) {
+          supabase.from('retrieval_sessions').update({ turns_remaining: Math.max(0, remainingTurns - 1) }).eq('id', currentSessionId)
+            .then(({ error }) => { if (error) console.error("Error updating session:", error.message); });
         }
-
-        supabase.from('retrieval_sessions').update(updateData).eq('id', currentSessionId).then(({ error }) => {
-           if (error) console.error("Error updating session:", error.message);
-           if (!error && isFinalTurn && session?.user) {
-              // Trigger refresh of profile after XP award from DB
-              localStorage.removeItem(`dashboard_cache_${session.user.id}`);
-           }
-        });
       }
 
       if (isFinalTurn) {
-         setPolyStatus('correct');
-         setTimeout(() => {
-            setStep('results');
-         }, 3000);
+        await finishMission();
+      } else {
+        setPolyStatus('correct');
+        setTimeout(() => setPolyStatus('idle'), 3000);
       }
-      
-      setPolyStatus('correct');
-      setTimeout(() => setPolyStatus('idle'), 3000);
-
     } catch (err) {
       console.error("AI Retrieval Error:", err);
+      setPendingTurn(message);
+      setMissionError(err instanceof AiError ? err : new AiError('upstream', 'The AI tutor is busy, please try again.'));
     } finally {
       setGenerating(false);
     }
@@ -639,6 +570,9 @@ export default function PracticeTestsView({
                                </div>
                             </div>
 
+                            {missionsError && !isGeneratingMissions && (
+                               <AiErrorNotice error={missionsError} onRetry={() => generateMissions()} onCreateAccount={() => navigate('auth')} />
+                            )}
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
                                {filtered.length === 0 && !isGeneratingMissions ? (
                                   <div className="col-span-full p-20 text-center bg-slate-50 border-4 border-dashed border-slate-200 space-y-6">
@@ -735,22 +669,28 @@ export default function PracticeTestsView({
                         value={userRetrievalInput}
                         onChange={(e) => setUserRetrievalInput(e.target.value)}
                       />
+                      {missionError && (
+                        <AiErrorNotice error={missionError} onRetry={() => setMissionError(null)} />
+                      )}
                       <button 
                         onClick={async () => {
                            if (!userRetrievalInput.trim()) return;
+                           setMissionError(null);
                            setGenerating(true);
                            
-                           if (session?.user) {
-                              const { error } = await supabase.from('mission_logs').insert([{
-                                 user_id: session.user.id,
+                           try {
+                              await ensureSession();
+                              const { data, error } = await supabase.from('mission_logs').insert([{
                                  mission_title: retrievalConfig.context,
                                  xp_earned: 30
-                              }]);
-                              
-                              if (!error) {
-                                 localStorage.removeItem(`dashboard_cache_${session.user.id}`);
-                                 setStep('results');
-                              }
+                              }]).select().single();
+                              if (error) throw new Error(error.message);
+                              onXp(await awardXp('writing', data.id));
+                              setUserRetrievalInput('');
+                              setStep('results');
+                           } catch (err) {
+                              console.error("Error saving writing mission:", (err as Error).message);
+                              setMissionError(new AiError('network', "Couldn't save your mission. Check your connection and try again."));
                            }
                            setGenerating(false);
                         }}
@@ -1075,6 +1015,9 @@ export default function PracticeTestsView({
                                </div>
                             </div>
 
+                            {missionsError && !isGeneratingMissions && (
+                               <AiErrorNotice error={missionsError} onRetry={() => generateMissions()} onCreateAccount={() => navigate('auth')} />
+                            )}
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
                                {allScenarios.length === 0 && !isGeneratingMissions ? (
                                   <div className="col-span-full p-20 text-center bg-slate-50 border-4 border-dashed border-slate-200 space-y-6">
@@ -1188,7 +1131,11 @@ export default function PracticeTestsView({
                    </div>
                 </div>
 
-                {dynamicQuestions.length === 0 ? (
+                {testError && dynamicQuestions.length === 0 ? (
+                   <div className="bg-white border-8 border-black p-12 shadow-game min-h-[400px] flex items-center justify-center">
+                      <AiErrorNotice error={testError} onRetry={() => setTestAttempt(n => n + 1)} onCreateAccount={() => navigate('auth')} />
+                   </div>
+                ) : dynamicQuestions.length === 0 ? (
                    <div className="bg-white border-8 border-black p-12 shadow-game space-y-10 min-h-[400px] flex flex-col items-center justify-center text-center">
                       <div className="w-24 h-24 bg-slate-50 border-4 border-black flex items-center justify-center animate-pulse mb-8">
                          <Cpu size={48} className="text-slate-200" />
@@ -1233,12 +1180,8 @@ export default function PracticeTestsView({
                                      const totalQuestions = dynamicQuestions.length;
                                      const successRate = (newScore / totalQuestions) * 100;
                                      
-                                     // Award XP for completing test (0 XP per user request)
-                                     updateStatsWithXP(0);
-                                     
                                      if (session?.user) {
                                        supabase.from('test_results').insert([{
-                                         user_id: session.user.id,
                                          test_name: selectedTest?.name || 'General Test',
                                          difficulty: selectedDifficulty,
                                          correct_answers: newScore,
@@ -1416,7 +1359,14 @@ export default function PracticeTestsView({
                        )}
                      </AnimatePresence>
 
-                     <div className="p-6 border-t-4 border-black bg-white">
+                     <div className="p-6 border-t-4 border-black bg-white space-y-4">
+                         {missionError && !isAiProcessing && (
+                           <AiErrorNotice
+                             error={missionError}
+                             onRetry={() => (pendingTurn ? submitRetrievalTurn(pendingTurn) : setMissionError(null))}
+                             onCreateAccount={() => navigate('auth')}
+                           />
+                         )}
                          <div className="flex gap-4 items-center">
                            <input 
                              type="text"
@@ -1427,7 +1377,7 @@ export default function PracticeTestsView({
                              className="flex-grow p-4 bg-slate-50 border-2 border-black font-game text-slate-900 text-sm outline-none focus:border-primary transition-all uppercase placeholder:text-slate-300"
                            />
                            <button 
-                             onClick={submitRetrievalTurn}
+                             onClick={() => submitRetrievalTurn()}
                              disabled={isAiProcessing || !userRetrievalInput.trim()}
                              className="bg-slate-900 text-white px-8 h-14 border-2 border-black shadow-game font-game text-[10px] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all flex items-center gap-2 disabled:opacity-50"
                            >
