@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { View } from '../types';
+import { Button, Field, Modal, useConfirm, useToast } from '../ui';
 
 export default function DashboardView({ session, navigate }: { session: any, navigate: (v: View) => void }) {
   const user = session?.user;
@@ -92,22 +93,44 @@ export default function DashboardView({ session, navigate }: { session: any, nav
     fetchDashboardData();
   }, [fetchDashboardData]);
 
-  const addGoal = async () => {
-    const title = prompt("Enter goal title:");
-    if (!title) return;
-    
+  const toast = useToast();
+  const askConfirm = useConfirm();
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [goalTitle, setGoalTitle] = useState('');
+  const [goalError, setGoalError] = useState<string | null>(null);
+  const [savingGoal, setSavingGoal] = useState(false);
+
+  const addGoal = () => {
+    setGoalTitle('');
+    setGoalError(null);
+    setGoalModalOpen(true);
+  };
+
+  const submitGoal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = goalTitle.trim();
+    if (title.length < 1 || title.length > 80) {
+      setGoalError('Give your goal a title of 1 to 80 characters.');
+      return;
+    }
+    setSavingGoal(true);
     const { error } = await supabase
       .from('learning_goals')
-      .insert([{ 
-        user_id: user.id, 
-        title, 
-        category: 'General', 
+      .insert([{
+        user_id: user.id,
+        title,
+        category: 'General',
         target: 'New Milestone',
-        progress: 0 
+        progress: 0
       }]);
-    
-    if (error) alert(error.message);
-    else fetchDashboardData();
+    setSavingGoal(false);
+    if (error) {
+      setGoalError("Couldn't save your goal. Please try again.");
+      return;
+    }
+    setGoalModalOpen(false);
+    toast.success('Goal added.');
+    fetchDashboardData();
   };
 
   const updateGoalProgress = async (id: string, currentProgress: number) => {
@@ -117,15 +140,19 @@ export default function DashboardView({ session, navigate }: { session: any, nav
       .update({ progress: newProgress })
       .eq('id', id);
     
-    if (error) alert(error.message);
+    if (error) toast.error("Couldn't update your goal. Please try again.");
     else fetchDashboardData();
   };
 
   const deleteGoal = async (id: string) => {
-    if (!confirm("Delete this goal?")) return;
+    const ok = await askConfirm({ title: 'Delete this goal?', message: "This can't be undone.", confirmLabel: 'Delete', danger: true });
+    if (!ok) return;
     const { error } = await supabase.from('learning_goals').delete().eq('id', id);
-    if (error) alert(error.message);
-    else fetchDashboardData();
+    if (error) toast.error("Couldn't delete your goal. Please try again.");
+    else {
+      toast.success('Goal deleted.');
+      fetchDashboardData();
+    }
   };
 
 
@@ -353,6 +380,27 @@ export default function DashboardView({ session, navigate }: { session: any, nav
           </div>
         </div>
       </div>
+      <Modal
+        open={goalModalOpen}
+        title="New goal"
+        onClose={() => setGoalModalOpen(false)}
+        size="sm"
+      >
+        <form onSubmit={submitGoal} noValidate className="space-y-5">
+          <Field
+            id="goal-title"
+            label="Goal title"
+            value={goalTitle}
+            maxLength={80}
+            error={goalError}
+            onChange={(e) => setGoalTitle(e.target.value)}
+          />
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" onClick={() => setGoalModalOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={savingGoal}>Add goal</Button>
+          </div>
+        </form>
+      </Modal>
     </motion.div>
   );
 }

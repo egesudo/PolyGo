@@ -6,6 +6,7 @@ import AiErrorNotice from '../components/AiErrorNotice';
 import { supabase } from '../supabaseClient';
 import { LANGUAGES } from '../data';
 import { View } from '../types';
+import { useConfirm, useToast } from '../ui';
 
 interface VocabularyViewProps {
   session: any;
@@ -19,6 +20,9 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [newWord, setNewWord] = useState({ word: '', language: 'English', meaning: '' });
+  const [wordError, setWordError] = useState<string | null>(null);
+  const toast = useToast();
+  const askConfirm = useConfirm();
   const [selectedWordIds, setSelectedWordIds] = useState<string[]>([]);
   const [difficulty, setDifficulty] = useState('Intermediate');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -77,10 +81,11 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
         language: lang
       }]);
       if (error) throw error;
-      alert("Reading saved successfully!");
+      toast.success("Reading saved.");
       fetchSavedReadings();
     } catch (err: any) {
-      alert("Failed to save: " + err.message);
+      console.error("Error saving reading:", err);
+      toast.error("Couldn't save this reading. Please try again.");
     }
   };
 
@@ -98,21 +103,18 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
       if (data) setWords(data);
     } catch (err: any) {
       console.error("Error fetching words:", err);
-      if (err.message.includes('relation "user_vocabulary" does not exist')) {
-        alert("Please make sure you have created the 'user_vocabulary' table in your Supabase database using the SQL I provided earlier.");
-      } else {
-        alert("Error loading vocabulary: " + err.message);
-      }
+      toast.error("Couldn't load your words. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   const addWord = async () => {
-    if (!newWord.word) {
-      alert("Please enter a word.");
+    if (!newWord.word.trim()) {
+      setWordError("Please enter a word.");
       return;
     }
+    setWordError(null);
     setSaveStatus('saving');
     try {
       const { data, error } = await supabase
@@ -130,14 +132,16 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
       }
     } catch (err: any) {
       console.error("Error adding word:", err);
-      alert("Failed to save word: " + err.message);
+      toast.error("Couldn't save this word. Please try again.");
       setSaveStatus(null);
     }
   };
 
   const deleteWord = async (id: string) => {
+    const ok = await askConfirm({ title: 'Delete this word?', confirmLabel: 'Delete', danger: true });
+    if (!ok) return;
     const { error } = await supabase.from('user_vocabulary').delete().eq('id', id);
-    if (error) alert(error.message);
+    if (error) toast.error("Couldn't delete this word. Please try again.");
     else fetchWords();
   };
 
@@ -159,7 +163,7 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
 
   const generateReading = async () => {
     if (selectedWordIds.length === 0) {
-      alert("Please select at least one word.");
+      toast.info("Select at least one word first.");
       return;
     }
 
@@ -231,14 +235,18 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2">
-                <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Word / Phrase</label>
+                <label htmlFor="vocab-word" className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Word / Phrase</label>
                 <input 
+                  id="vocab-word"
                   type="text" 
                   value={newWord.word}
-                  onChange={e => setNewWord({...newWord, word: e.target.value})}
+                  aria-invalid={wordError ? true : undefined}
+                  aria-describedby={wordError ? 'vocab-word-error' : undefined}
+                  onChange={e => { setNewWord({...newWord, word: e.target.value}); if (wordError) setWordError(null); }}
                   className="w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl focus:ring-2 focus:ring-primary outline-none font-bold"
                   placeholder="e.g. Serendipity"
                 />
+                {wordError && <p id="vocab-word-error" role="alert" className="px-1 text-sm font-bold text-danger">{wordError}</p>}
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Language</label>

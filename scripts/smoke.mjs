@@ -16,6 +16,8 @@ await context.route(/^https?:\/\//, (route) =>
 const page = await context.newPage();
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
+const dialogs = [];
+page.on('dialog', async (d) => { dialogs.push(`${d.type()}: ${d.message()}`); await d.dismiss(); });
 
 const settle = () => page.waitForTimeout(1200);
 const mainText = async () => (await page.locator('main').innerText()).slice(0, 400);
@@ -145,6 +147,7 @@ await page.waitForTimeout(300);
 const returned = await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Privacy');
 check((await dialog.count()) === 0 && returned, 'Esc closes the dialog and returns focus to the trigger');
 
+check(dialogs.length === 0, `no browser alert/confirm/prompt dialogs${dialogs.length ? ': ' + dialogs.join(' | ') : ''}`);
 check(pageErrors.length === 0, `no uncaught page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
 await browser.close();
 
