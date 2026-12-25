@@ -1,56 +1,93 @@
-import React from 'react';
-import { motion } from 'motion/react';
-import { CheckCircle2 } from 'lucide-react';
-import { PLANS } from '../data';
-import { View, UserState } from '../types';
+import { Check, Sparkles } from 'lucide-react';
+import { Button, Card, Chip } from '../ui';
 
-interface PricingViewProps {
-  navigate: (v: View) => void;
-  userState: UserState;
-}
+const FREE_FEATURES = [
+  '10 AI turns a day as a guest, 60 with a free account',
+  'All missions and tracks',
+  'World Explorer stories and quizzes',
+  'Vocabulary list and AI readings',
+  'XP, levels and daily streaks',
+];
 
-export function PricingView({ navigate, userState }: PricingViewProps) {
+const PRO_PLANNED = ['More daily AI turns', 'Extra mission tracks', 'Poly outfits'];
+
+const FAQ = [
+  {
+    q: 'Is it really free?',
+    a: 'Yes. Everything on the Free plan is free, with no card and no trial clock. You can even start as a guest without an account.',
+  },
+  {
+    q: 'What counts as an AI turn?',
+    a: 'Each time the AI writes something for you: a reply in a mission, a new set of mission ideas, a practice test, an Explorer story or a vocabulary reading. The count resets every day.',
+  },
+];
+
+export function PricingView() {
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16"
-    >
-      <div className="text-center space-y-4">
-        <h1 className="text-5xl font-black text-slate-900 tracking-tight">Flexible Membership Plans</h1>
-        <p className="text-xl text-slate-500 max-w-2xl mx-auto font-medium">Subscribe to save more and gain exclusive access to premium learning materials.</p>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-16 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <header className="space-y-4 text-center">
+        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Simple pricing</h1>
+        <p className="mx-auto max-w-2xl text-lg text-muted">
+          PolyGo is free to play. Pro is on the way for people who want even more practice.
+        </p>
+      </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {PLANS.map((plan) => (
-          <div key={plan.name} className={`bg-white p-10 rounded-[32px] border ${plan.name === 'Standard' ? 'border-primary ring-4 ring-blue-50' : 'border-slate-100'} flex flex-col`}>
-            {plan.name === 'Standard' && <span className="bg-primary text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest w-fit mb-6">Most Popular</span>}
-            <h3 className="text-2xl font-black text-slate-900 mb-2">{plan.name}</h3>
-            <div className="flex items-baseline gap-1 mb-8">
-              <span className="text-4xl font-black text-slate-900">${plan.price}</span>
-              <span className="text-slate-400 font-bold">/month</span>
-            </div>
-            <ul className="space-y-4 mb-10 flex-grow">
-              {plan.features.map(f => (
-                <li key={f} className="flex items-center gap-3 text-slate-600 font-semibold">
-                  <CheckCircle2 size={18} className="text-success shrink-0" />
-                  {f}
+      <div className="grid items-stretch gap-8 md:grid-cols-2">
+        <Card className="flex flex-col gap-6 p-7 sm:p-8">
+          <div className="space-y-2">
+            <Chip variant="xp">Available now</Chip>
+            <h2 className="text-3xl font-bold">Free</h2>
+            <p className="text-muted">Everything you need to practise every day.</p>
+          </div>
+          <ul className="flex-1 space-y-3">
+            {FREE_FEATURES.map((f) => (
+              <li key={f} className="flex gap-3">
+                <Check className="mt-0.5 h-5 w-5 shrink-0 text-win" strokeWidth={3} aria-hidden="true" />
+                <span>{f}</span>
+              </li>
+            ))}
+          </ul>
+          <Button size="lg" to="/auth?mode=signup" className="w-full">
+            Start free
+          </Button>
+        </Card>
+
+        <Card tone="grape" className="flex flex-col gap-6 p-7 sm:p-8">
+          <div className="space-y-2">
+            <Chip variant="soon">Coming soon</Chip>
+            <h2 className="text-3xl font-bold">Pro</h2>
+            <p className="text-white/90">For learners who want to go further.</p>
+          </div>
+          <div className="flex-1 space-y-3">
+            <h3 className="font-pixel text-sm uppercase">Planned</h3>
+            <ul className="space-y-3">
+              {PRO_PLANNED.map((f) => (
+                <li key={f} className="flex gap-3">
+                  <Sparkles className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>{f}</span>
                 </li>
               ))}
             </ul>
-            <button className={`w-full py-4 rounded-2xl font-bold transition-all active:scale-[0.98] ${plan.name === 'Standard' ? 'bg-primary text-white shadow-lg shadow-blue-100' : 'bg-slate-50 text-slate-900 hover:bg-slate-100'}`}>
-              Select {plan.name}
-            </button>
           </div>
-        ))}
+          <Button size="lg" variant="secondary" disabled aria-disabled="true" className="w-full">
+            Coming soon
+          </Button>
+        </Card>
       </div>
-      
-      <div className="bg-blue-50 p-12 rounded-[40px] flex flex-col md:flex-row items-center gap-12">
-        <div className="flex-grow space-y-4">
-          <h2 className="text-3xl font-black text-slate-900">Refer a Friend, Earn Tokens</h2>
-          <p className="text-slate-600 font-medium">Get 100 free tokens for every friend who joins PolyGo. Tokens can be used for discounts on any package.</p>
+
+      <section aria-labelledby="faq-title" className="space-y-6">
+        <h2 id="faq-title" className="text-3xl font-bold">
+          Questions
+        </h2>
+        <div className="space-y-4">
+          {FAQ.map(({ q, a }) => (
+            <Card key={q} tone="paper" className="p-5">
+              <h3 className="text-lg font-bold">{q}</h3>
+              <p className="mt-2 text-muted">{a}</p>
+            </Card>
+          ))}
         </div>
-        <button onClick={() => navigate('dashboard')} className="bg-white text-primary px-10 py-5 rounded-2xl font-black shadow-xl shadow-blue-100 shrink-0">Get Invite Link</button>
-      </div>
-    </motion.div>
+      </section>
+    </div>
   );
 }

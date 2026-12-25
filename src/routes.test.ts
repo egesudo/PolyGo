@@ -1,12 +1,25 @@
 import { describe, it, expect } from 'vitest';
-import { VIEW_PATHS, VIEW_TITLES, viewForPath } from './routes';
+import { LEGACY_REDIRECTS, VIEW_PATHS, VIEW_TITLES, viewForPath } from './routes';
 import type { View } from './types';
 
 const views = Object.keys(VIEW_PATHS) as View[];
 
 describe('routes', () => {
-  it('covers all 12 views', () => {
-    expect(views).toHaveLength(12);
+  it('covers all 9 views', () => {
+    expect(views).toHaveLength(9);
+  });
+
+  it('no longer has marketplace pages', () => {
+    for (const path of ['/tutors', '/packages', '/gifts']) expect(viewForPath(path)).toBeNull();
+  });
+
+  it('redirects old marketplace links to live pages', () => {
+    expect(LEGACY_REDIRECTS).toEqual({ '/tutors': '/', '/packages': '/pricing', '/gifts': '/pricing' });
+    const live = new Set(Object.values(VIEW_PATHS));
+    for (const [from, to] of Object.entries(LEGACY_REDIRECTS)) {
+      expect(live.has(from), from).toBe(false);
+      expect(live.has(to), to).toBe(true);
+    }
   });
 
   it('maps every view path back to its view', () => {

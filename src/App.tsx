@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { XpResult } from './lib/xp';
 import { supabase, signInWithGoogle } from './supabaseClient';
-import { Tutor } from './data';
 import PolyCompanion from './components/PolyCompanion';
 import CookieConsent from './components/CookieConsent';
 import LegalModal from './components/LegalModals';
@@ -13,17 +12,14 @@ import Logo from './components/Logo';
 import AuthView from './views/AuthView';
 import DashboardView from './views/DashboardView';
 import { HomeView } from './views/HomeView';
-import { BrowseView } from './views/BrowseView';
 import { VocabularyView } from './views/VocabularyView';
 import { PricingView } from './views/PricingView';
-import { PackagesView } from './views/PackagesView';
-import { GiftsView } from './views/GiftsView';
 import PracticeTestsView from './views/PracticeTestsView';
 import WorldExplorerView from './views/WorldExplorerView';
 
-import { Routes, Route, useLocation, useNavigate } from 'react-router';
+import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router';
 import type { View } from './types';
-import { VIEW_PATHS, VIEW_TITLES, viewForPath } from './routes';
+import { LEGACY_REDIRECTS, VIEW_PATHS, VIEW_TITLES, viewForPath } from './routes';
 import NotFoundView from './views/NotFoundView';
 import RequireSession from './components/RequireSession';
 import { AppNav } from './shell/AppNav';
@@ -66,22 +62,6 @@ export default function App() {
       return { ...prev, xp: result.xp, level: result.level, streak: result.streak };
     });
   };
-
-  // User state for UI (mirrors profile)
-  const [userState, setUserState] = useState({
-    tokens: 50,
-    freeTrialsRemaining: 2,
-    subscription: null,
-    enrolledLanguages: ['English']
-  });
-
-  // Sync userState with retrievalStats
-  useEffect(() => {
-    setUserState(prev => ({
-      ...prev,
-      tokens: retrievalStats.tokens
-    }));
-  }, [retrievalStats.tokens]);
 
   useEffect(() => {
     // Initial session check
@@ -149,43 +129,6 @@ export default function App() {
     document.title = view ? VIEW_TITLES[view] : 'Page not found · PolyGo';
   }, [view]);
 
-  const handleBook = async (tutor?: Tutor) => {
-    try {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      if (!currentSession) {
-        navigate('auth');
-        return;
-      }
-      
-      if (tutor) {
-        const { error } = await supabase
-          .from('lessons')
-          .insert([{
-            user_id: currentSession.user.id,
-            tutor_name: tutor.name,
-            scheduled_at: new Date(Date.now() + 86400000).toISOString(), // Default to tomorrow
-            lesson_type: tutor.specialties[0] || 'General Lesson',
-            status: 'upcoming'
-          }]);
-
-        if (error) {
-          // Check for 403/Forbidden specifically for RLS issues
-          if (error.code === '42501' || error.message.includes('permission denied')) {
-            alert("Permission denied. Our database security rules (RLS) might be restricting this action. Please contact support.");
-          } else {
-            alert("Error booking lesson: " + error.message);
-          }
-        } else {
-          alert(`Successfully booked a trial with ${tutor.name}! Check your dashboard.`);
-          navigate('dashboard');
-        }
-      }
-    } catch (error: any) {
-      console.error("Booking error:", error);
-      alert("An unexpected error occurred during booking.");
-    }
-  };
-
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     navigate('home');
@@ -225,11 +168,10 @@ export default function App() {
         <AnimatePresence mode="wait">
           <Routes location={location} key={location.pathname}>
             <Route path={VIEW_PATHS.home} element={<HomeView />} />
-            <Route path={VIEW_PATHS.browse} element={<BrowseView onBook={handleBook} />} />
             <Route path={VIEW_PATHS.auth} element={<AuthView navigate={navigate} />} />
             <Route path={VIEW_PATHS.dashboard} element={
               <RequireSession session={session} isChecking={isAuthChecking}>
-                <DashboardView session={session} navigate={navigate} userState={userState} setUserState={setUserState} />
+                <DashboardView session={session} navigate={navigate} />
               </RequireSession>
             } />
             <Route path={VIEW_PATHS['practice-tests']} element={
@@ -252,11 +194,12 @@ export default function App() {
                 <VocabularyView session={session} navigate={navigate} setIsAiProcessing={setIsAiProcessing} />
               </RequireSession>
             } />
-            <Route path={VIEW_PATHS.pricing} element={<PricingView navigate={navigate} userState={userState} />} />
-            <Route path={VIEW_PATHS.packages} element={<PackagesView navigate={navigate} />} />
-            <Route path={VIEW_PATHS.gifts} element={<GiftsView navigate={navigate} />} />
+            <Route path={VIEW_PATHS.pricing} element={<PricingView />} />
             <Route path={VIEW_PATHS.about} element={<AboutView />} />
             <Route path={VIEW_PATHS.contact} element={<ContactView />} />
+            {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => (
+              <Route key={from} path={from} element={<Navigate to={to} replace />} />
+            ))}
             <Route path="*" element={<NotFoundView />} />
           </Routes>
         </AnimatePresence>

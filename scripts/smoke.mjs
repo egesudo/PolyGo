@@ -94,6 +94,19 @@ async function fitsPhone(path) {
 }
 await fitsPhone('/');
 
+// Marketplace is gone: old links redirect, Pro is a disabled showcase with no price.
+for (const [from, to] of [['/packages', '/pricing'], ['/gifts', '/pricing'], ['/tutors', '/']]) {
+  await page.goto(BASE + from, { waitUntil: 'domcontentloaded' });
+  await settle();
+  check(new URL(page.url()).pathname === to, `${from} redirects to ${to}`);
+}
+await page.goto(BASE + '/pricing', { waitUntil: 'domcontentloaded' });
+await settle();
+const proButton = page.locator('main').getByRole('button', { name: 'Coming soon' });
+check((await proButton.count()) === 1 && (await proButton.isDisabled()), 'Pro "Coming soon" button is disabled');
+check(!/[$€£]\s?\d/.test(await page.locator('main').innerText()), 'pricing shows no price');
+await fitsPhone('/pricing');
+
 check(pageErrors.length === 0, `no uncaught page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
 await browser.close();
 

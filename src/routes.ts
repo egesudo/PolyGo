@@ -2,14 +2,11 @@ import type { View } from './types';
 
 export const VIEW_PATHS: Record<View, string> = {
   home: '/',
-  browse: '/tutors',
   auth: '/auth',
   dashboard: '/dashboard',
   'practice-tests': '/missions',
   vocabulary: '/vocabulary',
   pricing: '/pricing',
-  packages: '/packages',
-  gifts: '/gifts',
   about: '/about',
   contact: '/contact',
   explorer: '/explorer',
@@ -18,17 +15,21 @@ export const VIEW_PATHS: Record<View, string> = {
 const suffix = ' · PolyGo';
 export const VIEW_TITLES: Record<View, string> = {
   home: 'PolyGo — Speak it. Play it. Level up.',
-  browse: 'Tutors' + suffix,
   auth: 'Log in' + suffix,
   dashboard: 'Dashboard' + suffix,
   'practice-tests': 'Missions' + suffix,
   vocabulary: 'Vocabulary' + suffix,
   pricing: 'Pricing' + suffix,
-  packages: 'Packages' + suffix,
-  gifts: 'Gifts' + suffix,
   about: 'About' + suffix,
   contact: 'Contact' + suffix,
   explorer: 'World Explorer' + suffix,
+};
+
+/** Old marketplace URLs that may still be bookmarked or linked. */
+export const LEGACY_REDIRECTS: Record<string, string> = {
+  '/tutors': '/',
+  '/packages': '/pricing',
+  '/gifts': '/pricing',
 };
 
 const BY_PATH = new Map(Object.entries(VIEW_PATHS).map(([v, p]) => [p, v as View]));
