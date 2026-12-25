@@ -6,7 +6,7 @@
 export const LEGAL_CONTENT = {
   about: {
     title: "About PolyGo",
-    intro: "PolyGo is a playful place to practise a new language: you talk with an AI partner in real-life missions, get feedback as you go, and earn XP while Poly, your robot sidekick, levels up with you.",
+    intro: "PolyGo is a playful place to practise a new language: you talk with an AI partner in real-life missions, get feedback as you go, and earn XP while Poly, your chameleon sidekick, levels up with you.",
     sections: [
       {
         heading: "Who we are",

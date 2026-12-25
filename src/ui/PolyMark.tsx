@@ -1,4 +1,4 @@
-/** Poly's head as an inline SVG (brand mark). Colours are the brand palette, mirrored from src/ui/tokens.ts. */
+/** Poly the chameleon's head as an inline SVG (brand mark). Colours are the brand palette, mirrored from src/ui/tokens.ts. */
 export function PolyMark({ size = 36, title }: { size?: number; title?: string }) {
   return (
     <svg
@@ -11,18 +11,20 @@ export function PolyMark({ size = 36, title }: { size?: number; title?: string }
       className="shrink-0"
     >
       <g stroke="#0A0A0A" strokeLinejoin="round">
-        <line x1="32" y1="5" x2="32" y2="14" strokeWidth="4" strokeLinecap="round" />
-        <circle cx="32" cy="5" r="4" fill="#EC4899" strokeWidth="3" />
-        <rect x="3" y="27" width="7" height="14" rx="3.5" fill="#22C55E" strokeWidth="3" />
-        <rect x="54" y="27" width="7" height="14" rx="3.5" fill="#22C55E" strokeWidth="3" />
-        <rect x="9" y="14" width="46" height="40" rx="15" fill="#22C55E" strokeWidth="4" />
-        <circle cx="23" cy="31" r="8" fill="#FFFFFF" strokeWidth="3" />
-        <circle cx="41" cy="31" r="8" fill="#FFFFFF" strokeWidth="3" />
-        <circle cx="24.5" cy="32" r="4" fill="#0A0A0A" stroke="none" />
-        <circle cx="42.5" cy="32" r="4" fill="#0A0A0A" stroke="none" />
-        <circle cx="23" cy="30" r="1.4" fill="#FFFFFF" stroke="none" />
-        <circle cx="41" cy="30" r="1.4" fill="#FFFFFF" stroke="none" />
-        <path d="M24 43 Q32 50 40 43" fill="none" strokeWidth="4" strokeLinecap="round" />
+        <path d="M19 27 Q24 1 32 1 Q40 1 45 27 Z" fill="#22C55E" strokeWidth="4" />
+        <path d="M32 5 V21" fill="none" strokeWidth="2.5" strokeLinecap="round" />
+        <ellipse cx="32" cy="39" rx="23" ry="18" fill="#22C55E" strokeWidth="4" />
+        <circle cx="21" cy="45" r="2.6" fill="#EC4899" stroke="none" />
+        <circle cx="43" cy="45" r="2.6" fill="#EC4899" stroke="none" />
+        <circle cx="12" cy="30" r="9.5" fill="#22C55E" strokeWidth="3" />
+        <circle cx="52" cy="30" r="9.5" fill="#22C55E" strokeWidth="3" />
+        <circle cx="13.5" cy="30.5" r="5.2" fill="#FFFFFF" strokeWidth="2" />
+        <circle cx="50.5" cy="30.5" r="5.2" fill="#FFFFFF" strokeWidth="2" />
+        <circle cx="14.5" cy="31" r="2.8" fill="#0A0A0A" stroke="none" />
+        <circle cx="49.5" cy="31" r="2.8" fill="#0A0A0A" stroke="none" />
+        <circle cx="13.4" cy="29.8" r="1" fill="#FFFFFF" stroke="none" />
+        <circle cx="48.4" cy="29.8" r="1" fill="#FFFFFF" stroke="none" />
+        <path d="M25 47 Q32 53 39 47" fill="none" strokeWidth="4" strokeLinecap="round" />
       </g>
     </svg>
   );

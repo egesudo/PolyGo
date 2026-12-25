@@ -14,6 +14,7 @@ Live: [polygoapp.com](https://polygoapp.com)
 - **My Vocabulary** — save words and generate a short reading text that uses them.
 - **XP, levels and streaks** — awarded by the server, so progress can't be faked from the browser.
 - **Try without an account** — guests get an anonymous session; signing up later keeps their progress.
+- **Free, with Pro on the way** — everything above is free (10 AI turns a day as a guest, 60 with an account). Pro is shown as "Coming soon"; nothing is sold or collected yet.
 
 ## Architecture
 
@@ -24,6 +25,15 @@ Live: [polygoapp.com](https://polygoapp.com)
 | Database | Supabase (Postgres + Auth) | Row-level security on every table. XP via `award_xp()`, AI quota via `consume_ai_quota()` (guests 10/day, accounts 60/day). |
 
 The Gemini API key exists **only on the server**; it is never shipped to the browser.
+
+## Design
+
+The look is **Quest Brutal**: warm paper background, thick ink outlines, hard offset shadows, bright sun/sky/pop/grape accents, Space Grotesk for text and Silkscreen for small game labels.
+
+- **Tokens** live in `src/index.css` (`@theme`) and are mirrored in `src/ui/tokens.ts`; `src/ui/contrast.test.ts` checks every allowed text/background pair reaches 4.5:1. Components use token classes (`bg-sun`, `text-ink`, `shadow-brutal`…), never raw hex.
+- **Components** live in `src/ui/`: `Button`, `Card`, `Chip`, `ProgressBar`, `Field`, `XpBadge`, `Modal`, toasts (`useToast`) and confirmations (`useConfirm`). The app never uses the browser's `alert`/`confirm`/`prompt`.
+- **Brand:** `src/ui/PolyMark.tsx` and `public/favicon.svg` draw Poly's head; `npm run icons` renders the PNG/ICO icons from the SVG.
+- **Screenshots:** with `npm run preview -- --port 4173` running, `npm run screenshots` saves the home, pricing and auth pages at 375/768/1280/1440 px to `docs/design/phase2-screens/` (git-ignored).
 
 ## Getting started
 

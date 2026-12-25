@@ -47,7 +47,7 @@ function QuestPreview() {
         <Chip variant="xp" className="ml-auto">+50 XP</Chip>
       </div>
       <div className="mt-5 flex items-end gap-4">
-        <div className="hidden w-36 shrink-0 justify-center pl-4 pr-8 sm:flex" aria-hidden="true">
+        <div className="hidden w-40 shrink-0 justify-center pl-4 pr-12 sm:flex" aria-hidden="true">
           <PolyCompanion view="home" level={3} xp={0} position="relative" />
         </div>
         <div className="min-w-0 flex-1 space-y-3">
