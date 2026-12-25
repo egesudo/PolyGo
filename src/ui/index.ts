@@ -7,3 +7,8 @@ export { Field } from './Field';
 export { XpBadge } from './XpBadge';
 export { xpProgress, XP_PER_LEVEL } from './xp';
 export { cx } from './cx';
+export { ToastProvider, useToast } from './Toast';
+export type { ToastApi } from './Toast';
+export { Modal } from './Modal';
+export { ConfirmProvider, useConfirm } from './ConfirmDialog';
+export type { ConfirmOptions } from './confirm';
