@@ -5,7 +5,7 @@ import { supabase, signInWithGoogle } from './supabaseClient';
 import PolyCompanion from './components/PolyCompanion';
 import CookieConsent from './components/CookieConsent';
 import LegalModal from './components/LegalModals';
-import { AboutView, ContactView, SecuritySection } from './components/LegalViews';
+import { AboutView, ContactView } from './components/LegalViews';
 
 // Component Imports
 import Logo from './components/Logo';
@@ -168,7 +168,7 @@ export default function App() {
         <AnimatePresence mode="wait">
           <Routes location={location} key={location.pathname}>
             <Route path={VIEW_PATHS.home} element={<HomeView />} />
-            <Route path={VIEW_PATHS.auth} element={<AuthView navigate={navigate} />} />
+            <Route path={VIEW_PATHS.auth} element={<AuthView navigate={navigate} onOpenLegal={(type) => setLegalModal({ isOpen: true, type })} />} />
             <Route path={VIEW_PATHS.dashboard} element={
               <RequireSession session={session} isChecking={isAuthChecking}>
                 <DashboardView session={session} navigate={navigate} />
@@ -205,7 +205,7 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      {view !== 'practice-tests' && view !== 'home' && (
+      {view !== 'practice-tests' && view !== 'home' && view !== 'auth' && (
         <PolyCompanion 
           view={view ?? 'not-found'} 
           level={retrievalStats.level} 

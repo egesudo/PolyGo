@@ -107,6 +107,44 @@ check((await proButton.count()) === 1 && (await proButton.isDisabled()), 'Pro "C
 check(!/[$€£]\s?\d/.test(await page.locator('main').innerText()), 'pricing shows no price');
 await fitsPhone('/pricing');
 
+// Auth: labelled fields, errors announced, fits a phone.
+await page.goto(BASE + '/auth', { waitUntil: 'domcontentloaded' });
+await settle();
+check(await page.getByLabel('Email').isVisible().catch(() => false), 'auth email field has a visible label');
+const submit = page.locator('main form').getByRole('button', { name: /log in|sign in/i });
+if ((await submit.count()) > 0) await submit.first().click();
+await page.waitForTimeout(300);
+const alertText = (await page.locator('main [role="alert"]').allInnerTexts()).join(' ');
+check(/valid email/i.test(alertText), 'empty auth submit announces "valid email" in an alert');
+await fitsPhone('/auth');
+
+for (const path of ['/about', '/contact']) {
+  await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
+  await settle();
+  const text = await page.locator('main').innerText();
+  check(!/enterprise|tech hub/i.test(text), `${path} has no "Enterprise" or "Tech Hub" claims`);
+}
+
+// Modal keyboard behaviour on the footer's Privacy dialog.
+await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+await settle();
+const privacy = page.locator('footer').getByRole('button', { name: 'Privacy' });
+await privacy.focus();
+await page.keyboard.press('Enter');
+const dialog = page.getByRole('dialog');
+await dialog.waitFor({ timeout: 3000 }).catch(() => {});
+const inDialog = () => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
+let trapped = (await dialog.count()) === 1 && (await inDialog());
+for (let i = 0; i < 6 && trapped; i++) {
+  await page.keyboard.press('Tab');
+  trapped = await inDialog();
+}
+check(trapped, 'legal dialog opens with focus inside and Tab stays inside');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+const returned = await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Privacy');
+check((await dialog.count()) === 0 && returned, 'Esc closes the dialog and returns focus to the trigger');
+
 check(pageErrors.length === 0, `no uncaught page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
 await browser.close();
 
