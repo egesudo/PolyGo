@@ -1,44 +1,41 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
 import { Zap, Star } from 'lucide-react';
 import { supabase, signInWithGoogle } from '../supabaseClient';
-import { validateEmail, validatePassword } from '../lib/validation';
-import { guards } from '../services/rateLimiter';
+import { validateAuthForm } from '../lib/validation';
+import { isGuest } from '../lib/session';
 import { View } from '../types';
 
 export default function AuthView({ navigate }: { navigate: (v: View) => void }) {
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [searchParams] = useSearchParams();
+  const [mode, setMode] = useState<'signin' | 'signup'>(searchParams.get('mode') === 'signup' ? 'signup' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [isPopupWaiting, setIsPopupWaiting] = useState(false);
-
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const modeParam = searchParams.get('mode');
   useEffect(() => {
-    const handleAuthMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      if (event.data === 'supabase-auth-success') {
-        setIsPopupWaiting(false);
-        navigate('dashboard');
-      }
-    };
+    if (modeParam === 'signup' || modeParam === 'signin') setMode(modeParam);
+  }, [modeParam]);
+  const routerNavigate = useNavigate();
+  const rawNext = searchParams.get('next');
+  const next = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
 
-    window.addEventListener('message', handleAuthMessage);
-    return () => window.removeEventListener('message', handleAuthMessage);
-  }, [navigate]);
+  const goNext = () => (next ? routerNavigate(next, { replace: true }) : navigate('dashboard'));
 
   const handleGoogleLogin = async () => {
     setError(null);
-    setIsPopupWaiting(true);
+    setIsRedirecting(true);
     try {
-      await signInWithGoogle();
-      // Safety timeout
-      setTimeout(() => setIsPopupWaiting(false), 60000);
+      await signInWithGoogle(next ?? undefined);
+      // The browser now leaves for Google; nothing else to do here.
     } catch (err: any) {
-      setError(err.message || "Failed to initiate Google login");
-      setIsPopupWaiting(false);
+      setError(err.message || "Failed to start Google login");
+      setIsRedirecting(false);
     }
   };
 
@@ -46,49 +43,47 @@ export default function AuthView({ navigate }: { navigate: (v: View) => void }) 
     e.preventDefault();
     setError(null);
     setSuccessMessage(null);
+
+    const cleanEmail = email.trim();
+    const problem = validateAuthForm(mode, cleanEmail, password);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+
     setLoading(true);
-
     try {
-      const rateLimitResult = mode === 'signup' 
-        ? await guards.signup('client-ip')
-        : await guards.login('client-ip');
-      
-      if (!rateLimitResult.success) {
-        throw new Error(`Too many attempts. Please try again later.`);
-      }
-
-      if (!validateEmail(email)) {
-        throw new Error("Please enter a valid email address.");
-      }
-
-      const passwordValidation = validatePassword(password);
-      if (!passwordValidation.isValid) {
-        throw new Error(passwordValidation.errors[0]);
-      }
-
       if (mode === 'signup') {
+        const { data: current } = await supabase.auth.getSession();
+        if (current.session && isGuest(current.session)) {
+          // Upgrade the guest account in place so its progress is kept.
+          const { error: updateError } = await supabase.auth.updateUser({
+            email: cleanEmail,
+            password,
+            data: { full_name: fullName },
+          });
+          if (updateError) throw updateError;
+          setSuccessMessage("Almost there! Check your inbox to confirm your email — your progress is saved.");
+          return;
+        }
+
         const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
+          email: cleanEmail,
           password,
-          options: {
-            data: {
-              full_name: fullName,
-            },
-          },
+          options: { data: { full_name: fullName } },
         });
         if (signUpError) throw signUpError;
-        
+
         if (data.session) {
-          await supabase.auth.signOut();
+          goNext();
+        } else {
+          setMode('signin');
+          setPassword('');
+          setSuccessMessage("Your account has been created! Check your inbox to confirm your email, then log in.");
         }
-        
-        setMode('signin');
-        setPassword('');
-        setFullName('');
-        setSuccessMessage("Your account has been created! You can now log in.");
       } else {
         const { data, error: signInError } = await supabase.auth.signInWithPassword({
-          email,
+          email: cleanEmail,
           password,
         });
         
@@ -100,7 +95,7 @@ export default function AuthView({ navigate }: { navigate: (v: View) => void }) 
         }
         
         if (data.session) {
-          navigate('dashboard');
+          goNext();
         } else {
           setError("Session could not be established. Please check your credentials.");
         }
@@ -120,7 +115,7 @@ export default function AuthView({ navigate }: { navigate: (v: View) => void }) 
       className="min-h-[calc(100vh-80px)] flex relative"
     >
       <AnimatePresence>
-        {isPopupWaiting && (
+        {isRedirecting && (
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -130,11 +125,11 @@ export default function AuthView({ navigate }: { navigate: (v: View) => void }) 
             <div className="space-y-6 max-w-sm">
               <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
               <div className="space-y-2">
-                <h3 className="text-xl font-black text-slate-900 leading-none">Awaiting login</h3>
-                <p className="text-sm text-slate-500 font-medium italic">Please complete authentication in the popup window. We'll automatically take you back here.</p>
+                <h3 className="text-xl font-black text-slate-900 leading-none">Taking you to Google…</h3>
+                <p className="text-sm text-slate-500 font-medium italic">You'll come right back to PolyGo after signing in.</p>
               </div>
               <button 
-                onClick={() => setIsPopupWaiting(false)}
+                onClick={() => setIsRedirecting(false)}
                 className="text-xs font-bold text-primary hover:underline"
               >
                 Cancel and return

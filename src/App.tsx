@@ -45,8 +45,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import type { XpResult } from './lib/xp';
-import { validateEmail, validatePassword } from './lib/validation';
-import { guards } from './services/rateLimiter';
+import { isGuest } from './lib/session';
 import { supabase, signInWithGoogle } from './supabaseClient';
 import { Tutor } from './data';
 import PolyCompanion from './components/PolyCompanion';
@@ -85,6 +84,7 @@ export default function App() {
   const [scrolled, setScrolled] = useState(false);
   const [session, setSession] = useState<any>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
+  const guest = isGuest(session);
   const [showCampaign, setShowCampaign] = useState(true);
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [isPolyCelebrating, setIsPolyCelebrating] = useState(false);
@@ -146,28 +146,8 @@ export default function App() {
         setIsAuthChecking(false);
       });
 
-    // Capture success message from auth popup
-    const handleAuthMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      if (event.data === "supabase-auth-success") {
-        console.log("Auth success signaled from popup, refreshing session...");
-        supabase.auth.getSession().then(({ data: { session } }) => {
-          setSession(session);
-          if (session) {
-            // If in auth view, navigate home or dashboard
-            if (view === 'auth') {
-              navigate(session ? 'dashboard' : 'home');
-            }
-          }
-        });
-      }
-    };
-
-    window.addEventListener('message', handleAuthMessage);
-
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log("Auth event:", event);
       setSession(session);
       if (event === 'SIGNED_IN') {
         setIsAuthChecking(false);
@@ -176,10 +156,9 @@ export default function App() {
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('message', handleAuthMessage);
       subscription.unsubscribe();
     };
-  }, [view]);
+  }, []);
 
   // Handle Profile loading/creation
   useEffect(() => {
@@ -334,8 +313,8 @@ export default function App() {
             </button>
           </div>
 
-          <div className="hidden lg:flex items-center gap-4">
-            {session ? (
+          <div className="hidden xl:flex items-center gap-4">
+            {session && !guest ? (
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2 bg-yellow-50 text-yellow-700 px-3 py-1.5 rounded-full border border-yellow-100 shadow-sm cursor-default" title="Your Token Balance">
                   <Coins size={14} className="text-yellow-600" />
@@ -352,14 +331,21 @@ export default function App() {
             ) : (
               <>
                 <button onClick={() => navigate('auth')} className="text-sm font-semibold text-slate-600 hover:text-primary transition-colors">Log in</button>
-                <button onClick={() => navigate('auth')} className="bg-primary text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95">Get Started</button>
+                <button onClick={() => routerNavigate('/auth?mode=signup')} className="bg-primary text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95">{guest && session ? 'Save progress' : 'Get Started'}</button>
               </>
             )}
           </div>
 
           {/* Mobile Menu Toggle */}
-          <button className="md:hidden p-2 text-slate-600" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-            {isMenuOpen ? <X /> : <Menu />}
+          <button
+            type="button"
+            className="xl:hidden p-2 text-slate-600"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-menu"
+          >
+            {isMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
         </div>
 
@@ -370,7 +356,8 @@ export default function App() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="md:hidden bg-white border-t border-slate-100 overflow-hidden"
+              id="mobile-menu"
+              className="xl:hidden bg-white border-t border-slate-100 overflow-hidden"
             >
               <div className="px-4 py-6 flex flex-col gap-4">
                 <button onClick={() => navigate('home')} className="text-left text-lg font-semibold text-slate-900">Home</button>
@@ -379,7 +366,7 @@ export default function App() {
                 <button onClick={() => navigate('explorer')} className="text-left text-lg font-semibold text-slate-900">World Explorer</button>
                 {session && <button onClick={() => navigate('vocabulary')} className="text-left text-lg font-semibold text-slate-900">My Vocabulary</button>}
                 {session && <button onClick={() => navigate('dashboard')} className="text-left text-lg font-semibold text-slate-900">My Dashboard</button>}
-                {session ? (
+                {session && !guest ? (
                   <>
                     <div className="flex items-center gap-3 py-3 border-t border-slate-50">
                       <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold">
@@ -392,7 +379,7 @@ export default function App() {
                 ) : (
                   <>
                     <button onClick={() => navigate('auth')} className="text-left text-lg font-semibold text-slate-900">Log in</button>
-                    <button onClick={() => navigate('auth')} className="bg-primary text-white px-6 py-3 rounded-xl text-center font-bold">Get Started</button>
+                    <button onClick={() => { setIsMenuOpen(false); routerNavigate('/auth?mode=signup'); }} className="bg-primary text-white px-6 py-3 rounded-xl text-center font-bold">{guest && session ? 'Save progress' : 'Get Started'}</button>
                   </>
                 )}
               </div>

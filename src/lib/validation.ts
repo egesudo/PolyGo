@@ -103,3 +103,18 @@ export const validateTextInput = (text: string, label: string = "Input", maxLeng
     sanitizedValue: sanitizeInput(trimmed)
   };
 };
+
+/**
+ * Auth form check. Sign-in only needs a well-formed email and a password
+ * (accounts created under older rules must still be able to log in);
+ * sign-up also applies the password rules.
+ */
+export const validateAuthForm = (mode: 'signin' | 'signup', email: string, password: string): string | null => {
+  if (!validateEmail(email.trim())) return "Please enter a valid email address.";
+  if (!password) return "Please enter your password.";
+  if (mode === 'signup') {
+    const result = validatePassword(password);
+    if (!result.isValid) return result.errors[0];
+  }
+  return null;
+};
