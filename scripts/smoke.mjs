@@ -147,6 +147,96 @@ await page.waitForTimeout(300);
 const returned = await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Privacy');
 check((await dialog.count()) === 0 && returned, 'Esc closes the dialog and returns focus to the trigger');
 
+// Signed-in checks: a fake session in localStorage and canned Supabase REST answers (no network).
+async function signedInPage(rest = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.route(/^https?:\/\//, (route) =>
+    route.request().url().startsWith(BASE) ? route.continue() : route.abort());
+  const calls = [];
+  await ctx.route(/\/rest\/v1\//, async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const table = url.pathname.split('/').pop();
+    calls.push(`${req.method()} ${table}`);
+    const answer = rest[`${req.method()} ${table}`] ?? rest[table] ?? { body: [] };
+    await route.fulfill({
+      status: answer.status ?? 200,
+      contentType: 'application/json',
+      headers: { 'content-range': answer.range ?? '0-0/*', 'access-control-expose-headers': 'content-range' },
+      body: JSON.stringify(answer.body ?? null),
+    });
+  });
+  await ctx.addInitScript(() => {
+    const now = Math.floor(Date.now() / 1000);
+    const user = {
+      id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated',
+      email: 'learner@example.com', is_anonymous: false, app_metadata: {}, created_at: new Date().toISOString(),
+      user_metadata: { full_name: 'Maximilian Alexander Konstantinopoulos III' },
+    };
+    localStorage.setItem('sb-kghosyhfubdaeufkbwfl-auth-token', JSON.stringify({
+      access_token: 'smoke', refresh_token: 'smoke', token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, user,
+    }));
+    localStorage.setItem('cookie-consent', JSON.stringify({ necessary: true, analytics: false, marketing: false }));
+  });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => pageErrors.push(e.message));
+  p.on('dialog', async (d) => { dialogs.push(`${d.type()}: ${d.message()}`); await d.dismiss(); });
+  return { ctx, p, calls };
+}
+
+{
+  // Long name: cut with an ellipsis, nav still fits.
+  const { ctx, p } = await signedInPage();
+  await p.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1500);
+  const name = p.locator('[data-testid="account-name"]');
+  const cut = (await name.count()) === 1 && await name.evaluate((el) => {
+    const nodes = [el, ...el.querySelectorAll('*')];
+    const clipped = nodes.some((n) => getComputedStyle(n).textOverflow === 'ellipsis' && n.scrollWidth > n.clientWidth);
+    return clipped && el.getBoundingClientRect().width <= 192;
+  });
+  check(cut, 'a 40-character name is cut with an ellipsis in the signed-in nav');
+  check(await p.locator('nav').first().evaluate((n) => n.scrollWidth <= n.clientWidth), 'signed-in nav does not overflow at 1280px');
+  await ctx.close();
+}
+
+{
+  // Dashboard: true mission count, goal deletion through the confirm dialog.
+  const { ctx, p, calls } = await signedInPage({
+    profiles: { body: { id: '00000000-0000-4000-8000-000000000001', xp: 1234, level: 3, streak: 4 } },
+    learning_goals: { body: [{ id: 'g1', title: 'Order coffee in Spanish', category: 'General', target: 'New Milestone', progress: 30 }] },
+    'HEAD retrieval_sessions': { range: '*/12' },
+    'HEAD mission_logs': { range: '*/5' },
+    'DELETE learning_goals': { status: 204, body: null },
+  });
+  await p.goto(BASE + '/dashboard', { waitUntil: 'domcontentloaded' });
+  await p.getByText('Order coffee in Spanish').waitFor({ timeout: 8000 }).catch(() => {});
+  const statText = await p.locator('main').innerText();
+  check(/\b17\b[\s\S]{0,40}missions? (done|completed|logged)/i.test(statText), 'dashboard counts all 17 logged missions, not the 5+5 recent rows');
+
+  const del = p.getByRole('button', { name: 'Delete' }).first();
+  if ((await del.count()) > 0) {
+    await del.focus();
+    await p.keyboard.press('Enter');
+  }
+  const dialog = p.getByRole('dialog');
+  await dialog.waitFor({ timeout: 3000 }).catch(() => {});
+  const focusInside = await p.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
+  check((await dialog.count()) === 1 && focusInside, 'deleting a goal opens a confirm dialog with focus inside');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(300);
+  check((await dialog.count()) === 0 && !calls.includes('DELETE learning_goals'), 'Esc cancels the delete without calling the server');
+  if ((await del.count()) > 0) {
+    await del.focus();
+    await p.keyboard.press('Enter');
+    await dialog.getByRole('button', { name: 'Delete' }).click().catch(() => {});
+    await p.waitForTimeout(500);
+  }
+  check(calls.includes('DELETE learning_goals'), 'confirming the dialog deletes the goal');
+  check(await p.getByText('Goal deleted.').isVisible().catch(() => false), 'a success toast confirms the delete');
+  await ctx.close();
+}
+
 check(dialogs.length === 0, `no browser alert/confirm/prompt dialogs${dialogs.length ? ': ' + dialogs.join(' | ') : ''}`);
 check(pageErrors.length === 0, `no uncaught page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
 await browser.close();

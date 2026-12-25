@@ -31,6 +31,7 @@ export default function DashboardView({ session, navigate }: { session: any, nav
   const [missions, setMissions] = useState<any[]>([]);
   const [retrievalSessions, setRetrievalSessions] = useState<any[]>([]);
   const [profile, setProfile] = useState<any>(null);
+  const [missionCount, setMissionCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorStatus, setErrorStatus] = useState<string | null>(null);
 
@@ -58,18 +59,24 @@ export default function DashboardView({ session, navigate }: { session: any, nav
         supabase.from('test_results').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('mission_logs').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
-        supabase.from('retrieval_sessions').select('*, retrieval_scenarios(*)').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5)
+        supabase.from('retrieval_sessions').select('*, retrieval_scenarios(*)').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
+        // Totals for the stat card; the lists above only hold the 5 most recent rows.
+        supabase.from('retrieval_sessions').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('status', 'completed'),
+        supabase.from('mission_logs').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
       ];
 
       const results = await Promise.all(fetchActions);
       
-      const [goalsRes, testRes, profileRes, missionsRes, retrievalRes] = results;
+      const [goalsRes, testRes, profileRes, missionsRes, retrievalRes, retrievalCountRes, missionCountRes] = results;
 
       if (goalsRes.data) setGoals(goalsRes.data);
       if (testRes.data) setTestResults(testRes.data);
       if (profileRes.data) setProfile(profileRes.data);
       if (missionsRes.data) setMissions(missionsRes.data);
       if (retrievalRes.data) setRetrievalSessions(retrievalRes.data);
+      if (retrievalCountRes.count != null || missionCountRes.count != null) {
+        setMissionCount((retrievalCountRes.count ?? 0) + (missionCountRes.count ?? 0));
+      }
 
       if (!goalsRes.data && !testRes.data) {
         setErrorStatus("Failed to load some dashboard data. Please check your connection.");
@@ -160,7 +167,7 @@ export default function DashboardView({ session, navigate }: { session: any, nav
       { label: 'Day Streak', value: (profile?.streak ?? 0).toString(), icon: <Calendar className="text-blue-600" />, color: 'bg-blue-50' },
       { label: 'TOTAL XP', value: profile?.xp?.toString() || '0', icon: <Zap className="text-game-pink" />, color: 'bg-game-purple/10' },
       { label: 'Current Level', value: `LVL ${profile?.level || 1}`, icon: <Award className="text-amber-600" />, color: 'bg-amber-50' },
-      { label: 'Missions Logged', value: (missions.length + retrievalSessions.length).toString(), icon: <Star className="text-yellow-600" />, color: 'bg-yellow-50' },
+      { label: 'Missions Done', value: missionCount === null ? '–' : missionCount.toString(), icon: <Star className="text-yellow-600" />, color: 'bg-yellow-50' },
     ];
 
   if (loading && !goals.length) {
