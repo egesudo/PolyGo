@@ -421,7 +421,7 @@ export default function MissionChat({ stats, onXp }: { stats: MissionStats; onXp
           </form>
         </Card>
 
-        <div className="hidden space-y-4 sm:block">
+        <div className="hidden gap-4 sm:grid sm:grid-cols-2 sm:items-start lg:block lg:space-y-4">
           <Card tone="win" className="flex flex-col items-center gap-3 p-4">
             <p className="w-full rounded-card border-[3px] border-ink bg-card p-3 font-medium">{line}</p>
             <Poly level={stats.level} mood={mood} variant="full" size={130} />
