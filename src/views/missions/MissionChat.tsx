@@ -9,7 +9,7 @@ import { filterScenarios, nextMission, readFilters, toScenario } from '../../mis
 import { enterAction } from '../../missions/keys';
 import { findScenario, startMission } from '../../missions/start';
 import {
-  MISSION_TURNS, clearMission, localStore, markCompleted, readAiScenarios, readCompleted, readMission,
+  MISSION_TURNS, clearMission, localStore, markCompleted, missionResult, readAiScenarios, readCompleted, readMission,
   sessionStore, writeMission, type MissionRecord,
 } from '../../missions/store';
 import MissionComplete from './MissionComplete';
@@ -174,7 +174,7 @@ export default function MissionChat({ stats, onXp }: { stats: MissionStats; onXp
     const res = await completeAndAward(r.sessionId);
     onXp(res);
     markCompleted(sessionStore(), r.scenario.id);
-    save({ ...r, status: 'complete', result: res ? { ...res, leveledUp: res.level > stats.level } : null });
+    save({ ...r, status: 'complete', result: res ? missionResult(res) : null });
     setMood('celebrate');
   };
 
@@ -244,7 +244,7 @@ export default function MissionChat({ stats, onXp }: { stats: MissionStats; onXp
     setRetryingXp(true);
     const res = await completeAndAward(r.sessionId);
     onXp(res);
-    save({ ...r, result: res ? { ...res, leveledUp: res.level > stats.level } : null });
+    save({ ...r, result: res ? missionResult(res) : null });
     setRetryingXp(false);
   };
 

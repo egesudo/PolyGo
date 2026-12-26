@@ -1,4 +1,5 @@
 import type { XpResult } from '../lib/xp';
+import { xpProgress } from '../ui/xp';
 import type { MissionScenario } from './filters';
 
 export const MISSION_TURNS = 7;
@@ -30,6 +31,12 @@ const MISSION_KEY = 'polygo:mission:v1';
 const AI_KEY = 'polygo:ai-scenarios:v1';
 const COMPLETED_KEY = 'polygo:completed-missions:v1';
 const MAX_AI = 30;
+
+/** The mission result to show. A level-up is read from the server answer (XP before this award), not from local state. */
+export function missionResult(r: XpResult): MissionResult {
+  const before = xpProgress(r.xp - Math.max(0, r.awarded)).level;
+  return { ...r, leveledUp: r.awarded > 0 && r.level > before };
+}
 
 export function newRecord(scenario: MissionScenario, language: string, sessionId: string | null): MissionRecord {
   return {

@@ -5,6 +5,7 @@ import {
   addAiScenarios,
   clearMission,
   markCompleted,
+  missionResult,
   newRecord,
   readAiScenarios,
   readCompleted,
@@ -109,5 +110,17 @@ describe('completed missions', () => {
   it('never throws', () => {
     expect(readCompleted(broken()).size).toBe(0);
     expect(() => markCompleted(broken(), 'a')).not.toThrow();
+  });
+});
+
+describe('missionResult', () => {
+  it('works out a level-up from the server answer alone', () => {
+    expect(missionResult({ xp: 1284, level: 3, streak: 4, awarded: 50 }).leveledUp).toBe(false);
+    expect(missionResult({ xp: 1510, level: 4, streak: 4, awarded: 50 }).leveledUp).toBe(true);
+    expect(missionResult({ xp: 500, level: 2, streak: 1, awarded: 50 }).leveledUp).toBe(true);
+    expect(missionResult({ xp: 500, level: 2, streak: 1, awarded: 0 }).leveledUp).toBe(false);
+  });
+  it('keeps the server values', () => {
+    expect(missionResult({ xp: 1284, level: 3, streak: 4, awarded: 50 })).toEqual({ xp: 1284, level: 3, streak: 4, awarded: 50, leveledUp: false });
   });
 });
