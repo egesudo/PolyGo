@@ -1,31 +1,34 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, X, Plus, Trash2, Sparkles, CheckCircle2, BookMarked, ArrowRight } from 'lucide-react';
-import { GoogleGenAI, Type } from "@google/genai";
+import { callAi, AiError } from '../lib/aiClient';
+import AiErrorNotice from '../components/AiErrorNotice';
 import { supabase } from '../supabaseClient';
 import { LANGUAGES } from '../data';
 import { View } from '../types';
+import { PolyTip, useConfirm, useToast } from '../ui';
 
 interface VocabularyViewProps {
   session: any;
   navigate: (v: View) => void;
-  setIsAiProcessing: (v: boolean) => void;
+  level: number;
 }
 
-export function VocabularyView({ session, navigate, setIsAiProcessing }: VocabularyViewProps) {
+export function VocabularyView({ session, navigate, level }: VocabularyViewProps) {
   const user = session?.user;
   const [words, setWords] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [newWord, setNewWord] = useState({ word: '', language: 'English', meaning: '' });
+  const [wordError, setWordError] = useState<string | null>(null);
+  const toast = useToast();
+  const askConfirm = useConfirm();
   const [selectedWordIds, setSelectedWordIds] = useState<string[]>([]);
   const [difficulty, setDifficulty] = useState('Intermediate');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [readingError, setReadingError] = useState<AiError | null>(null);
 
-  const setGenerating = (v: boolean) => {
-    setIsGenerating(v);
-    setIsAiProcessing(v);
-  };
+  const setGenerating = (v: boolean) => setIsGenerating(v);
   const [readingText, setReadingText] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [savedReadings, setSavedReadings] = useState<any[]>([]);
@@ -75,10 +78,11 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
         language: lang
       }]);
       if (error) throw error;
-      alert("Reading saved successfully!");
+      toast.success("Reading saved.");
       fetchSavedReadings();
     } catch (err: any) {
-      alert("Failed to save: " + err.message);
+      console.error("Error saving reading:", err);
+      toast.error("Couldn't save this reading. Please try again.");
     }
   };
 
@@ -96,21 +100,18 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
       if (data) setWords(data);
     } catch (err: any) {
       console.error("Error fetching words:", err);
-      if (err.message.includes('relation "user_vocabulary" does not exist')) {
-        alert("Please make sure you have created the 'user_vocabulary' table in your Supabase database using the SQL I provided earlier.");
-      } else {
-        alert("Error loading vocabulary: " + err.message);
-      }
+      toast.error("Couldn't load your words. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   const addWord = async () => {
-    if (!newWord.word) {
-      alert("Please enter a word.");
+    if (!newWord.word.trim()) {
+      setWordError("Please enter a word.");
       return;
     }
+    setWordError(null);
     setSaveStatus('saving');
     try {
       const { data, error } = await supabase
@@ -128,14 +129,16 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
       }
     } catch (err: any) {
       console.error("Error adding word:", err);
-      alert("Failed to save word: " + err.message);
+      toast.error("Couldn't save this word. Please try again.");
       setSaveStatus(null);
     }
   };
 
   const deleteWord = async (id: string) => {
+    const ok = await askConfirm({ title: 'Delete this word?', confirmLabel: 'Delete', danger: true });
+    if (!ok) return;
     const { error } = await supabase.from('user_vocabulary').delete().eq('id', id);
-    if (error) alert(error.message);
+    if (error) toast.error("Couldn't delete this word. Please try again.");
     else fetchWords();
   };
 
@@ -157,7 +160,7 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
 
   const generateReading = async () => {
     if (selectedWordIds.length === 0) {
-      alert("Please select at least one word.");
+      toast.info("Select at least one word first.");
       return;
     }
 
@@ -167,49 +170,17 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
     const selectedWords = words.filter(w => selectedWordIds.includes(w.id)).map(w => w.word);
     const language = words.find(w => selectedWordIds.includes(w.id))?.language || 'English';
 
+    setReadingError(null);
     try {
-      const apiKey = process.env.GEMINI_API_KEY;
-      if (!apiKey) {
-        throw new Error("Gemini API key is missing. Please check your environment variables.");
-      }
-      const ai = new GoogleGenAI({ apiKey });
-      
-      const prompt = `Generate a reading content in ${language} at ${difficulty} level. 
-      The content MUST include these vocabulary words: ${selectedWords.join(', ')}.
-      Format the output as a JSON object with:
-      - title: A catchy title
-      - story: The main reading text (around 150-200 words)
-      - translations: A small list of the target words with their meanings in English.`;
-
-      const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              title: { type: Type.STRING },
-              story: { type: Type.STRING },
-              translations: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    word: { type: Type.STRING },
-                    meaning: { type: Type.STRING }
-                  }
-                }
-              }
-            }
-          }
-        }
+      const reading = await callAi<{ title: string; story: string; translations: { word: string; meaning: string }[] }>('vocab-reading', {
+        language: String(language).slice(0, 40),
+        level: difficulty,
+        words: selectedWords.slice(0, 20).map((w: string) => String(w).slice(0, 40)),
       });
-
-      setReadingText(response.text);
+      setReadingText(JSON.stringify(reading));
     } catch (err) {
       console.error("AI Generation failed:", err);
-      alert("Failed to generate reading text. Please try again.");
+      setReadingError(err instanceof AiError ? err : new AiError('upstream', 'The AI tutor is busy, please try again.'));
     } finally {
       setGenerating(false);
     }
@@ -251,6 +222,8 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
         </button>
       </div>
 
+      <PolyTip level={level}>Save words you meet, then ask me for a reading.</PolyTip>
+
       <AnimatePresence>
         {isAdding && (
           <motion.div 
@@ -261,14 +234,18 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2">
-                <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Word / Phrase</label>
+                <label htmlFor="vocab-word" className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Word / Phrase</label>
                 <input 
+                  id="vocab-word"
                   type="text" 
                   value={newWord.word}
-                  onChange={e => setNewWord({...newWord, word: e.target.value})}
+                  aria-invalid={wordError ? true : undefined}
+                  aria-describedby={wordError ? 'vocab-word-error' : undefined}
+                  onChange={e => { setNewWord({...newWord, word: e.target.value}); if (wordError) setWordError(null); }}
                   className="w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl focus:ring-2 focus:ring-primary outline-none font-bold"
                   placeholder="e.g. Serendipity"
                 />
+                {wordError && <p id="vocab-word-error" role="alert" className="px-1 text-sm font-bold text-danger">{wordError}</p>}
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Language</label>
@@ -430,6 +407,10 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
                 )}
               </button>
               
+              {readingError && !isGenerating && (
+                <AiErrorNotice error={readingError} onRetry={generateReading} onCreateAccount={() => navigate('auth')} />
+              )}
+
               <div className="text-center">
                 <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
                   {selectedWordIds.length} words selected

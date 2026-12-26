@@ -1,4 +1,4 @@
-export type View = 'home' | 'browse' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary' | 'pricing' | 'packages' | 'gifts' | 'about' | 'contact' | 'explorer';
+export type View = 'home' | 'auth' | 'dashboard' | 'practice-tests' | 'vocabulary' | 'pricing' | 'about' | 'contact' | 'explorer';
 
 export interface UserState {
   tokens: number;

@@ -19,18 +19,19 @@ import {
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { View } from '../types';
+import { Button, Field, Modal, PolyTip, useConfirm, useToast } from '../ui';
 
-export default function DashboardView({ session, navigate, userState, setUserState }: { session: any, navigate: (v: View) => void, userState: any, setUserState: any }) {
+export default function DashboardView({ session, navigate, level }: { session: any, navigate: (v: View) => void, level: number }) {
   const user = session?.user;
   const fullName = user?.user_metadata?.full_name || 'Language Learner';
   const email = user?.email;
 
   const [goals, setGoals] = useState<any[]>([]);
-  const [lessons, setLessons] = useState<any[]>([]);
   const [testResults, setTestResults] = useState<any[]>([]);
   const [missions, setMissions] = useState<any[]>([]);
   const [retrievalSessions, setRetrievalSessions] = useState<any[]>([]);
   const [profile, setProfile] = useState<any>(null);
+  const [missionCount, setMissionCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorStatus, setErrorStatus] = useState<string | null>(null);
 
@@ -44,7 +45,6 @@ export default function DashboardView({ session, navigate, userState, setUserSta
       if (cached) {
         const parsed = JSON.parse(cached);
         setGoals(parsed.goals || []);
-        setLessons(parsed.lessons || []);
         setTestResults(parsed.testResults || []);
         setProfile(parsed.profile || null);
         setLoading(false); 
@@ -56,32 +56,35 @@ export default function DashboardView({ session, navigate, userState, setUserSta
     try {
       const fetchActions = [
         supabase.from('learning_goals').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
-        supabase.from('lessons').select('*').eq('user_id', user.id).order('scheduled_at', { ascending: true }),
         supabase.from('test_results').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('mission_logs').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
-        supabase.from('retrieval_sessions').select('*, retrieval_scenarios(*)').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5)
+        supabase.from('retrieval_sessions').select('*, retrieval_scenarios(*)').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
+        // Totals for the stat card; the lists above only hold the 5 most recent rows.
+        supabase.from('retrieval_sessions').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('status', 'completed'),
+        supabase.from('mission_logs').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
       ];
 
       const results = await Promise.all(fetchActions);
       
-      const [goalsRes, lessonsRes, testRes, profileRes, missionsRes, retrievalRes] = results;
+      const [goalsRes, testRes, profileRes, missionsRes, retrievalRes, retrievalCountRes, missionCountRes] = results;
 
       if (goalsRes.data) setGoals(goalsRes.data);
-      if (lessonsRes.data) setLessons(lessonsRes.data);
       if (testRes.data) setTestResults(testRes.data);
       if (profileRes.data) setProfile(profileRes.data);
       if (missionsRes.data) setMissions(missionsRes.data);
       if (retrievalRes.data) setRetrievalSessions(retrievalRes.data);
+      if (retrievalCountRes.count != null || missionCountRes.count != null) {
+        setMissionCount((retrievalCountRes.count ?? 0) + (missionCountRes.count ?? 0));
+      }
 
-      if (!goalsRes.data && !lessonsRes.data && !testRes.data) {
+      if (!goalsRes.data && !testRes.data) {
         setErrorStatus("Failed to load some dashboard data. Please check your connection.");
       }
 
       // Save to cache
       localStorage.setItem(`dashboard_cache_${user.id}`, JSON.stringify({
         goals: goalsRes.data || [],
-        lessons: lessonsRes.data || [],
         testResults: testRes.data || [],
         profile: profileRes.data || null
       }));
@@ -97,22 +100,44 @@ export default function DashboardView({ session, navigate, userState, setUserSta
     fetchDashboardData();
   }, [fetchDashboardData]);
 
-  const addGoal = async () => {
-    const title = prompt("Enter goal title:");
-    if (!title) return;
-    
+  const toast = useToast();
+  const askConfirm = useConfirm();
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [goalTitle, setGoalTitle] = useState('');
+  const [goalError, setGoalError] = useState<string | null>(null);
+  const [savingGoal, setSavingGoal] = useState(false);
+
+  const addGoal = () => {
+    setGoalTitle('');
+    setGoalError(null);
+    setGoalModalOpen(true);
+  };
+
+  const submitGoal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = goalTitle.trim();
+    if (title.length < 1 || title.length > 80) {
+      setGoalError('Give your goal a title of 1 to 80 characters.');
+      return;
+    }
+    setSavingGoal(true);
     const { error } = await supabase
       .from('learning_goals')
-      .insert([{ 
-        user_id: user.id, 
-        title, 
-        category: 'General', 
+      .insert([{
+        user_id: user.id,
+        title,
+        category: 'General',
         target: 'New Milestone',
-        progress: 0 
+        progress: 0
       }]);
-    
-    if (error) alert(error.message);
-    else fetchDashboardData();
+    setSavingGoal(false);
+    if (error) {
+      setGoalError("Couldn't save your goal. Please try again.");
+      return;
+    }
+    setGoalModalOpen(false);
+    toast.success('Goal added.');
+    fetchDashboardData();
   };
 
   const updateGoalProgress = async (id: string, currentProgress: number) => {
@@ -122,26 +147,27 @@ export default function DashboardView({ session, navigate, userState, setUserSta
       .update({ progress: newProgress })
       .eq('id', id);
     
-    if (error) alert(error.message);
+    if (error) toast.error("Couldn't update your goal. Please try again.");
     else fetchDashboardData();
   };
 
   const deleteGoal = async (id: string) => {
-    if (!confirm("Delete this goal?")) return;
+    const ok = await askConfirm({ title: 'Delete this goal?', message: "This can't be undone.", confirmLabel: 'Delete', danger: true });
+    if (!ok) return;
     const { error } = await supabase.from('learning_goals').delete().eq('id', id);
-    if (error) alert(error.message);
-    else fetchDashboardData();
+    if (error) toast.error("Couldn't delete your goal. Please try again.");
+    else {
+      toast.success('Goal deleted.');
+      fetchDashboardData();
+    }
   };
 
-  const completedLessons = lessons.filter(l => l.status === 'completed');
-  const upcomingLessons = lessons.filter(l => l.status === 'upcoming');
-  const totalHours = completedLessons.reduce((acc, curr) => acc + Number(curr.duration_hours), 0);
 
     const stats = [
-      { label: 'Lessons Completed', value: completedLessons.length.toString(), icon: <BookOpen className="text-blue-600" />, color: 'bg-blue-50' },
+      { label: 'Day Streak', value: (profile?.streak ?? 0).toString(), icon: <Calendar className="text-blue-600" />, color: 'bg-blue-50' },
       { label: 'TOTAL XP', value: profile?.xp?.toString() || '0', icon: <Zap className="text-game-pink" />, color: 'bg-game-purple/10' },
       { label: 'Current Level', value: `LVL ${profile?.level || 1}`, icon: <Award className="text-amber-600" />, color: 'bg-amber-50' },
-      { label: 'Tokens Balance', value: profile?.tokens?.toString() || '50', icon: <Coins className="text-yellow-600" />, color: 'bg-yellow-50' },
+      { label: 'Missions Done', value: missionCount === null ? '–' : missionCount.toString(), icon: <Star className="text-yellow-600" />, color: 'bg-yellow-50' },
     ];
 
   if (loading && !goals.length) {
@@ -185,18 +211,9 @@ export default function DashboardView({ session, navigate, userState, setUserSta
             <h1 className="text-4xl font-black text-slate-900 tracking-tight">Welcome back, {fullName}!</h1>
             <p className="text-slate-500 font-medium flex items-center justify-center md:justify-start gap-2">
               <Globe size={16} />
-              {email} • {userState.subscription ? `${userState.subscription} Plan` : 'Freemium Member'}
+              {email} • Free plan
             </p>
             <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-4">
-              {!userState.subscription && (
-                <button 
-                  onClick={() => navigate('pricing')}
-                  className="bg-accent text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2"
-                >
-                  <Zap size={16} />
-                  Upgrade to Membership
-                </button>
-              )}
               <button className="bg-slate-900 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-primary transition-all flex items-center gap-2">
                 <Settings size={16} />
                 Edit Profile
@@ -213,6 +230,10 @@ export default function DashboardView({ session, navigate, userState, setUserSta
           </div>
         </div>
       </div>
+
+      <PolyTip level={profile?.level ?? level}>
+        {(profile?.streak ?? 0) > 0 ? `Day ${profile.streak} of your streak. Keep it going!` : 'Start your streak today!'}
+      </PolyTip>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat, i) => (
@@ -280,91 +301,6 @@ export default function DashboardView({ session, navigate, userState, setUserSta
         </div>
 
         <div className="space-y-12">
-          <div className="space-y-6">
-            <h2 className="text-2xl font-black text-slate-900 flex items-center gap-3">
-              <Coins className="text-yellow-500" />
-              Token Economy
-            </h2>
-            <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-8 rounded-3xl space-y-6 text-white border border-white/10 shadow-2xl shadow-slate-200">
-              <div className="flex items-center justify-between">
-                <div>
-                   <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Available Tokens</div>
-                   <div className="text-4xl font-black text-yellow-400">{userState.tokens}</div>
-                </div>
-                <div className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center text-yellow-400">
-                  <Coins size={28} />
-                </div>
-              </div>
-              
-              <div className="space-y-3 pt-4">
-                <div className="flex items-center justify-between text-sm p-4 bg-white/5 rounded-2xl border border-white/5">
-                   <span className="text-slate-300 font-medium">Referrals</span>
-                   <span className="text-white font-bold">0 / ∞</span>
-                </div>
-                <div className="flex items-center justify-between text-sm p-4 bg-white/5 rounded-2xl border border-white/5">
-                   <span className="text-slate-300 font-medium">Reward for next referral</span>
-                   <span className="text-yellow-400 font-bold">100 Tokens</span>
-                </div>
-              </div>
-
-              <button className="w-full py-4 bg-yellow-400 text-slate-900 rounded-2xl font-black shadow-lg shadow-yellow-400/20 active:scale-95 transition-all text-sm">
-                Copy Referral Link
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            <h2 className="text-2xl font-black text-slate-900 flex items-center gap-3">
-              <TrendingUp className="text-emerald-500" />
-              My Progress
-            </h2>
-            <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-6">
-              <div className="aspect-square bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-center p-6">
-                <TrendingUp size={48} className="text-slate-300 mb-4" />
-                <p className="text-sm font-bold text-slate-400">Activity Chart Placeholder</p>
-                <p className="text-xs text-slate-300 mt-2">Complete 3 more lessons to unlock detailed analytics.</p>
-              </div>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-500 font-medium">Weekly Goal</span>
-                  <span className="text-slate-900 font-bold">4/5 Lessons</span>
-                </div>
-                <div className="h-2 bg-slate-50 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500 w-[80%]" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            <h2 className="text-2xl font-black text-slate-900 flex items-center gap-3">
-              <Calendar className="text-amber-500" />
-              Upcoming Lessons
-            </h2>
-            <div className="space-y-4">
-              {upcomingLessons.length === 0 && (
-                <div className="text-center py-8 text-slate-400 text-sm font-medium border-2 border-dashed border-slate-100 rounded-2xl">
-                  No upcoming lessons.
-                </div>
-              )}
-              {upcomingLessons.map((lesson, i) => (
-                <div key={lesson.id} role="button" tabIndex={0} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4 hover:border-primary transition-colors group">
-                  <div className="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center text-primary group-hover:bg-blue-50">
-                    <Clock size={20} />
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold text-slate-900">{lesson.tutor_name}</div>
-                    <div className="text-xs text-slate-500">{new Date(lesson.scheduled_at).toLocaleString([], { weekday: 'long', hour: '2-digit', minute: '2-digit' })}</div>
-                    <div className="text-[10px] font-black text-primary uppercase mt-1">{lesson.lesson_type}</div>
-                  </div>
-                </div>
-              ))}
-              <button onClick={() => navigate('browse')} className="w-full py-4 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 font-bold text-sm hover:border-primary hover:text-primary transition-all">
-                Book Another Lesson
-              </button>
-            </div>
-          </div>
-
           <div className="space-y-6">
             <h2 className="text-2xl font-black text-slate-900 flex items-center gap-3">
               <Star className="text-game-pink" />
@@ -455,6 +391,27 @@ export default function DashboardView({ session, navigate, userState, setUserSta
           </div>
         </div>
       </div>
+      <Modal
+        open={goalModalOpen}
+        title="New goal"
+        onClose={() => setGoalModalOpen(false)}
+        size="sm"
+      >
+        <form onSubmit={submitGoal} noValidate className="space-y-5">
+          <Field
+            id="goal-title"
+            label="Goal title"
+            value={goalTitle}
+            maxLength={80}
+            error={goalError}
+            onChange={(e) => setGoalTitle(e.target.value)}
+          />
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" onClick={() => setGoalModalOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={savingGoal}>Add goal</Button>
+          </div>
+        </form>
+      </Modal>
     </motion.div>
   );
 }

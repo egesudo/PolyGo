@@ -28,7 +28,11 @@ import {
   Trophy,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
-import { GoogleGenAI } from "@google/genai";
+import { callAi, AiError } from '../lib/aiClient';
+import { ensureSession } from '../lib/session';
+import { awardXp, type XpResult } from '../lib/xp';
+import AiErrorNotice from '../components/AiErrorNotice';
+import { PolyTip } from '../ui';
 
 // Map data URL
 const geoUrl = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
@@ -192,16 +196,17 @@ const HARDCODED_ARTICLES: Record<string, CountryArticle> = {
   }
 };
 
-export default function WorldExplorerView({ session, navigate, updateStatsWithXP }: { 
+export default function WorldExplorerView({ session, navigate, onXp, level }: { level: number; 
   session: any, 
   navigate: (view: any) => void,
-  updateStatsWithXP: (xp: number) => void 
+  onXp: (result: XpResult | null) => void 
 }) {
   const [selectedCountry, setSelectedCountry] = useState<typeof TARGET_COUNTRIES[0] | null>(null);
   const [exploredCountries, setExploredCountries] = useState<string[]>([]);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [currentArticle, setCurrentArticle] = useState<CountryArticle | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [articleError, setArticleError] = useState<AiError | null>(null);
   
   // Quiz State
   const [quizActive, setQuizActive] = useState(false);
@@ -251,6 +256,8 @@ export default function WorldExplorerView({ session, navigate, updateStatsWithXP
     setQuizResults(null);
     setCurrentQuestionIndex(0);
     setSelectedAnswers([]);
+    setArticleError(null);
+    setCurrentArticle(null);
     
     if (HARDCODED_ARTICLES[country.code]) {
       setCurrentArticle(HARDCODED_ARTICLES[country.code]);
@@ -261,52 +268,13 @@ export default function WorldExplorerView({ session, navigate, updateStatsWithXP
 
   const generateArticle = async (country: typeof TARGET_COUNTRIES[0]) => {
     setIsGenerating(true);
+    setArticleError(null);
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      
-      const prompt = `
-        Create a cultural reading article for language learners about ${country.name}.
-        The tone should be friendly and simple English.
-        Include many relevant emojis naturally within the text.
-        ...
-      `;
-
-      const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: [
-          `Create a cultural reading article for language learners about ${country.name}.
-          The tone should be friendly and simple English.
-          Include many relevant emojis naturally within the text.
-          
-          REQUIRED JSON STRUCTURE:
-          {
-            "countryName": "${country.name}",
-            "title": "A catchy title",
-            "sections": [
-              { "title": "Food & Drinks", "emoji": "🍽️", "content": "..." },
-              { "title": "Social Etiquette & Rules", "emoji": "🤝", "content": "..." },
-              { "title": "Daily Life & Culture", "emoji": "🏙️", "content": "..." },
-              { "title": "Fun Facts", "emoji": "🎉", "content": "..." }
-            ],
-            "quiz": [
-              { "question": "...", "options": ["...", "...", "...", "..."], "correctAnswer": 0, "explanation": "..." }
-            ]
-          }
-          
-          Make sure the content is 200-400 words total. The quiz must have exactly 5 questions.
-          Return ONLY the JSON.`
-        ],
-        config: {
-          responseMimeType: "application/json"
-        }
-      });
-
-      const text = response.text;
-      if (!text) throw new Error("No response text");
-      const parsed = JSON.parse(text);
-      setCurrentArticle(parsed);
+      const article = await callAi<CountryArticle>('explorer-article', { country: country.name });
+      setCurrentArticle(article);
     } catch (error) {
       console.error("Failed to generate article:", error);
+      setArticleError(error instanceof AiError ? error : new AiError('upstream', 'The AI tutor is busy, please try again.'));
     } finally {
       setIsGenerating(false);
     }
@@ -315,7 +283,6 @@ export default function WorldExplorerView({ session, navigate, updateStatsWithXP
   const handleFinishQuiz = async () => {
     if (!currentArticle) return;
     
-    console.log("Finishing quiz for", selectedCountry?.name);
     
     try {
       let correct = 0;
@@ -331,31 +298,28 @@ export default function WorldExplorerView({ session, navigate, updateStatsWithXP
         answers: [...selectedAnswers]
       };
       
-      console.log("Quiz Results:", results);
       
       setQuizResults(results);
       setQuizActive(false);
       
-      // Mark as explored if score is > 60%
-      if (results.score >= 60 && session?.user && selectedCountry) {
+      // Mark as explored (and award XP once, server-side) if score is >= 60%
+      if (results.score >= 60 && selectedCountry) {
         const alreadyExplored = exploredCountries.includes(selectedCountry.code);
         
         if (!alreadyExplored) {
-          console.log("Marking country as explored:", selectedCountry.code);
+          await ensureSession();
           const { error } = await supabase
             .from('user_exploration')
-            .upsert({
-              user_id: session.user.id,
-              country_code: selectedCountry.code,
-              is_explored: true,
-              quiz_score: results.score
-            });
+            .upsert(
+              { country_code: selectedCountry.code, is_explored: true, quiz_score: results.score },
+              { onConflict: 'user_id,country_code' }
+            );
             
           if (error) {
             console.error("Supabase Exploration Error:", error);
           } else {
             setExploredCountries(prev => [...prev, selectedCountry.code]);
-            updateStatsWithXP(100);
+            onXp(await awardXp('explorer', selectedCountry.code));
           }
         }
       }
@@ -405,6 +369,9 @@ export default function WorldExplorerView({ session, navigate, updateStatsWithXP
             Mission HQ
           </button>
         </div>
+      </div>
+      <div className="max-w-7xl mx-auto w-full px-6 mb-8 z-20">
+        <PolyTip level={level}>Pick a country and read a short story about it.</PolyTip>
       </div>
 
       {/* Filters Bar */}
@@ -620,6 +587,10 @@ export default function WorldExplorerView({ session, navigate, updateStatsWithXP
                       <p className="text-[10px] font-pixel text-slate-400 uppercase tracking-widest animate-pulse">Syncing Cultural Database</p>
                     </div>
                   </div>
+                ) : articleError && selectedCountry ? (
+                  <div className="h-full flex items-center justify-center">
+                    <AiErrorNotice error={articleError} onRetry={() => generateArticle(selectedCountry)} onCreateAccount={() => navigate('auth')} />
+                  </div>
                 ) : currentArticle ? (
                   <div className="space-y-10">
                     {!quizActive && !quizResults?.show ? (
@@ -628,7 +599,7 @@ export default function WorldExplorerView({ session, navigate, updateStatsWithXP
                         <div className="space-y-4">
                           <h4 className="text-3xl font-black text-slate-900 leading-tight italic">{currentArticle.title}</h4>
                           <div className="flex items-center gap-3">
-                            <span className="px-2 py-1 bg-yellow-100 text-yellow-700 text-[8px] font-game uppercase border border-yellow-200">Reading XP +50</span>
+                            <span className="px-2 py-1 bg-yellow-100 text-yellow-700 text-[8px] font-game uppercase border border-yellow-200">Pass the quiz: +100 XP</span>
                             <span className="px-2 py-1 bg-green-100 text-green-700 text-[8px] font-game uppercase border border-green-200">Difficulty: Easy</span>
                           </div>
                         </div>

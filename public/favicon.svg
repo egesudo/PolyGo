@@ -1,30 +1,19 @@
-<svg width="128" height="128" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- High-Fidelity Leaf Wreath -->
-  <g fill="#134E4A">
-    <path d="M22 75C20 70 14 62 14 52C14 42 18 32 24 25C22 28 18 35 18 45C18 55 22 65 26 72L22 75Z" />
-    <path d="M12 42C10 40 14 36 18 34C16 38 12 42 12 42Z" />
-    <path d="M14 55C12 53 16 49 20 47C18 51 14 55 14 55Z" />
-    <path d="M18 68C16 66 20 62 24 60C22 64 18 68 18 68Z" />
-    <path d="M78 75C80 70 86 62 86 52C86 42 82 32 76 25C78 28 82 35 82 45C82 55 78 65 74 72L78 75Z" />
-    <path d="M88 42C90 40 86 36 82 34C84 38 88 42 88 42Z" />
-    <path d="M86 55C88 53 84 49 80 47C82 51 86 55 86 55Z" />
-    <path d="M82 68C84 66 80 62 76 60C78 64 82 68 82 68Z" />
-    <path d="M50 90C40 90 30 85 24 78C30 85 40 88 50 88C60 88 70 85 76 78C70 85 60 90 50 90Z" />
-  </g>
-  
-  <!-- Success Symbol (Cap) -->
-  <g transform="translate(32, 12) scale(0.75)" fill="#134E4A">
-    <path d="M25 0L50 15L25 30L0 15L25 0Z" />
-    <path d="M10 18V28C10 28 17 33 25 33C33 33 40 28 40 28V18" stroke="#134E4A" stroke-width="5" stroke-linecap="round" fill="none" />
-  </g>
-
-  <!-- Book (Center) -->
-  <g transform="translate(30, 40)">
-    <path d="M0 0H20V30H2C0.89543 30 0 29.1046 0 28V0Z" fill="#134E4A" />
-    <path d="M21 0H41V28C41 29.1046 40.1046 30 39 30H21V0Z" fill="#134E4A" />
-    <rect x="3" y="3" width="14" height="24" rx="1" fill="white" />
-    <rect x="24" y="3" width="14" height="24" rx="1" fill="white" />
-    <text x="6" y="14" fill="#134E4A" font-family="serif" font-weight="900" font-size="10">A</text>
-    <text x="27" y="14" fill="#134E4A" font-family="serif" font-weight="900" font-size="8">友</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14" fill="#FDE047" stroke="#0A0A0A" stroke-width="3"/>
+  <g transform="translate(6.4 7.5) scale(0.8)" stroke="#0A0A0A" stroke-linejoin="round">
+    <path d="M19 27 Q24 1 32 1 Q40 1 45 27 Z" fill="#22C55E" stroke-width="4"/>
+    <path d="M32 5 V21" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="32" cy="39" rx="23" ry="18" fill="#22C55E" stroke-width="4"/>
+    <circle cx="21" cy="45" r="2.6" fill="#EC4899" stroke="none"/>
+    <circle cx="43" cy="45" r="2.6" fill="#EC4899" stroke="none"/>
+    <circle cx="12" cy="30" r="9.5" fill="#22C55E" stroke-width="3"/>
+    <circle cx="52" cy="30" r="9.5" fill="#22C55E" stroke-width="3"/>
+    <circle cx="13.5" cy="30.5" r="5.2" fill="#FFFFFF" stroke-width="2"/>
+    <circle cx="50.5" cy="30.5" r="5.2" fill="#FFFFFF" stroke-width="2"/>
+    <circle cx="14.5" cy="31" r="2.8" fill="#0A0A0A" stroke="none"/>
+    <circle cx="49.5" cy="31" r="2.8" fill="#0A0A0A" stroke="none"/>
+    <circle cx="13.4" cy="29.8" r="1" fill="#FFFFFF" stroke="none"/>
+    <circle cx="48.4" cy="29.8" r="1" fill="#FFFFFF" stroke="none"/>
+    <path d="M25 47 Q32 53 39 47" fill="none" stroke-width="4" stroke-linecap="round"/>
   </g>
 </svg>

@@ -6,26 +6,23 @@
 export const LEGAL_CONTENT = {
   about: {
     title: "About PolyGo",
+    intro: "PolyGo is a playful place to practise a new language: you talk with an AI partner in real-life missions, get feedback as you go, and earn XP while Poly, your chameleon sidekick, levels up with you.",
     sections: [
       {
-        heading: "Who We Are",
-        content: "PolyGo is a visionary academic project born at Istanbul Okan University. We are a multidisciplinary team of 12 students from various departments—including IT (Information Systems and Technologies), International Trade, Business, and Finance. Our diverse backgrounds allow us to approach language learning from every angle: technological, pedagogical, and creative."
+        heading: "Who we are",
+        content: "PolyGo began as an academic project at Istanbul Okan University, built by a multidisciplinary team of 12 students from IT (Information Systems and Technologies), International Trade, Business and Finance."
       },
       {
-        heading: "Why PolyGo Was Created",
-        content: "In an increasingly globalized world, language barriers remain one of the biggest hurdles to professional growth. We created PolyGo to bridge this gap using the power of Artificial Intelligence. Unlike traditional platforms, PolyGo focuses on industry-specific fluency, helping students and professionals master the exact vocabulary and conversational nuances they need for their specific careers."
+        heading: "Why we built it",
+        content: "Speaking is the hardest part of learning a language and the part people practise least. PolyGo gives you a patient partner to talk to any time, in situations you will actually meet, without the pressure of a classroom."
       },
       {
-        heading: "Startup Learning & Experience",
-        content: "While PolyGo is an academic initiative, we operate with a startup mindset. This project serves as our laboratory for innovation, where we apply theoretical knowledge to solve real-world problems. Every feature you see is the result of rigorous experimentation, user feedback, and a passion for building something that truly matters."
+        heading: "How it works",
+        content: "Missions are short role-plays, like ordering at a café or checking in at a hotel, where the AI answers in character and points out what to fix. World Explorer turns countries into short stories with a quiz, and My Vocabulary turns the words you save into new readings. Everything you finish earns XP."
       },
       {
-        heading: "Innovation Focus",
-        content: "We are committed to pushing the boundaries of what's possible in EdTech. By integrating advanced Large Language Models (LLMs) with gamified learning structures, we provide an immersion experience that is both effective and engaging. Our focus is on 'Demand-Driven Learning'—learning what you need, when you need it."
-      },
-      {
-        heading: "Mission & Vision",
-        content: "Our mission is to democratize high-quality, career-focused language education through AI. Our vision is to become the leading global platform for professional language development, starting from our roots in Istanbul and expanding to learners across the globe."
+        heading: "What's next",
+        content: "We keep adding missions and polishing the experience. A Pro plan with more daily AI turns and extra mission tracks is planned; PolyGo's core will stay free."
       }
     ]
   },
@@ -35,7 +32,7 @@ export const LEGAL_CONTENT = {
     channels: [
       {
         type: "Support",
-        description: "Need help with your account or lessons? We're here for you.",
+        description: "Need help with your account or progress? We're here for you.",
         email: "contact@polygoapp.com"
       },
       {
@@ -63,7 +60,7 @@ export const LEGAL_CONTENT = {
     sections: [
       {
         heading: "1. Information We Collect",
-        content: "We collect information necessary to provide and improve our services: \n• Account Data: Email, username, and authentication details. \n• Usage Data: Learning progress, quiz results, and interaction with AI tutors. \n• Cookies: Essential cookies for session management and Google Analytics for performance monitoring."
+        content: "We collect information necessary to provide and improve our services: \n• Account Data: Email, username, and authentication details. \n• Usage Data: Learning progress, quiz results, and interaction with AI tutors. \n• Cookies and local storage: Used to keep you signed in and remember your cookie choices."
       },
       {
         heading: "2. How We Use Data",
@@ -71,11 +68,11 @@ export const LEGAL_CONTENT = {
       },
       {
         heading: "3. Data Storage",
-        content: "All user data is stored on Supabase's secure cloud infrastructure. Supabase provides enterprise-grade security, including data-at-rest encryption and VPC isolation, ensuring your information stays private."
+        content: "All user data is stored on Supabase's cloud infrastructure, which encrypts data at rest, ensuring your information stays private."
       },
       {
         heading: "4. Third-Party Services",
-        content: "We utilize selected third-party providers: \n• Supabase: For authentication and database management. \n• Google Analytics: To understand how users interact with our platform. \n• Stripe: Future integration for secure payment processing (no sensitive payment data is stored on our servers)."
+        content: "We utilize selected third-party providers: \n• Supabase: For authentication and database management. \n• Google Gemini API: Generates the AI replies, stories and readings. The messages you write in missions, your chosen language and level, and the words you ask a reading for are sent to Google to produce a response. \n• Google Sign-In: Only if you choose 'Continue with Google'."
       },
       {
         heading: "5. Data Protection Commitment",
