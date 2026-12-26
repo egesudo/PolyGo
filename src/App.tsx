@@ -18,7 +18,8 @@ import WorldExplorerView from './views/WorldExplorerView';
 
 import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router';
 import type { View } from './types';
-import { LEGACY_REDIRECTS, VIEW_PATHS, VIEW_TITLES, viewForPath } from './routes';
+import { LEGACY_REDIRECTS, VIEW_PATHS, VIEW_TITLES, pageOwnsTitle, viewForPath } from './routes';
+import MissionChat from './views/missions/MissionChat';
 import NotFoundView from './views/NotFoundView';
 import RequireSession from './components/RequireSession';
 import { AppNav } from './shell/AppNav';
@@ -100,8 +101,9 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (pageOwnsTitle(location.pathname)) return;
     document.title = view ? VIEW_TITLES[view] : 'Page not found · PolyGo';
-  }, [view]);
+  }, [view, location.pathname]);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -151,6 +153,7 @@ export default function App() {
             <Route path={VIEW_PATHS['practice-tests']} element={
               <PracticeTestsView session={session} navigate={navigate} stats={stats} onXp={applyXpResult} />
             } />
+            <Route path={`${VIEW_PATHS['practice-tests']}/:missionId`} element={<MissionChat stats={stats} onXp={applyXpResult} />} />
             <Route path={VIEW_PATHS.explorer} element={<WorldExplorerView session={session} navigate={navigate} onXp={applyXpResult} level={stats.level} />} />
             <Route path={VIEW_PATHS.vocabulary} element={
               <RequireSession session={session} isChecking={isAuthChecking}>

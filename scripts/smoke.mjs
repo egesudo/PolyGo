@@ -148,8 +148,8 @@ const returned = await page.evaluate(() => document.activeElement?.textContent?.
 check((await dialog.count()) === 0 && returned, 'Esc closes the dialog and returns focus to the trigger');
 
 // Signed-in checks: a fake session in localStorage and canned Supabase REST answers (no network).
-async function signedInPage(rest = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+async function signedInPage(rest = {}, ai = null, width = 1280) {
+  const ctx = await browser.newContext({ viewport: { width, height: 900 } });
   await ctx.route(/^https?:\/\//, (route) =>
     route.request().url().startsWith(BASE) ? route.continue() : route.abort());
   const calls = [];
@@ -158,7 +158,8 @@ async function signedInPage(rest = {}) {
     const url = new URL(req.url());
     const table = url.pathname.split('/').pop();
     calls.push(`${req.method()} ${table}`);
-    const answer = rest[`${req.method()} ${table}`] ?? rest[table] ?? { body: [] };
+    let answer = rest[`${req.method()} ${table}`] ?? rest[table] ?? { body: [] };
+    if (typeof answer === 'function') answer = answer(url);
     await route.fulfill({
       status: answer.status ?? 200,
       contentType: 'application/json',
@@ -178,10 +179,19 @@ async function signedInPage(rest = {}) {
     }));
     localStorage.setItem('cookie-consent', JSON.stringify({ necessary: true, analytics: false, marketing: false }));
   });
+  const aiCalls = [];
+  if (ai) {
+    await ctx.route(/\/api\/ai$/, async (route) => {
+      const { task, params } = JSON.parse(route.request().postData() || '{}');
+      aiCalls.push({ task, params });
+      const answer = await ai(task, params);
+      await route.fulfill({ status: answer.status ?? 200, contentType: 'application/json', body: JSON.stringify(answer.body ?? null) });
+    });
+  }
   const p = await ctx.newPage();
   p.on('pageerror', (e) => pageErrors.push(e.message));
   p.on('dialog', async (d) => { dialogs.push(`${d.type()}: ${d.message()}`); await d.dismiss(); });
-  return { ctx, p, calls };
+  return { ctx, p, calls, aiCalls };
 }
 
 {
@@ -234,6 +244,124 @@ async function signedInPage(rest = {}) {
   }
   check(calls.includes('DELETE learning_goals'), 'confirming the dialog deletes the goal');
   check(await p.getByText('Goal deleted.').isVisible().catch(() => false), 'a success toast confirms the delete');
+  await ctx.close();
+}
+
+// --- Missions: conversation, resume, errors, completion ---
+const UUID_REAL = '11111111-1111-4111-8111-111111111111';
+const UUID_GONE = '22222222-2222-4222-8222-222222222222';
+const UUID_LONG = '33333333-3333-4333-8333-333333333333';
+const LONG_TITLE = 'Explaining a complicated insurance claim about a delayed international shipment of spare parts';
+const SCENARIOS = [
+  { id: UUID_REAL, title: 'Allergy at table 4', description: 'A guest says they have a nut allergy.', task: 'Reassure the guest and offer a safe dish.', difficulty: 'B1', path: 'Job', role: 'Executive Chef', category: 'Kitchen' },
+  { id: UUID_LONG, title: LONG_TITLE, description: 'Call the insurer and explain the problem.', difficulty: 'B1', path: 'Job', role: 'Executive Chef', category: 'Admin' },
+  { id: '44444444-4444-4444-8444-444444444444', title: 'Ordering Coffee', description: 'Order a coffee.', difficulty: 'A1', path: 'Direct', category: 'Social' },
+];
+const missionRest = {
+  'GET retrieval_scenarios': (url) => {
+    const eq = url.searchParams.get('id');
+    return { body: eq ? SCENARIOS.filter((x) => `eq.${x.id}` === eq) : SCENARIOS, range: `0-${SCENARIOS.length - 1}/${SCENARIOS.length}` };
+  },
+  'POST retrieval_sessions': { status: 201, body: { id: 'sess-1' } },
+  'PATCH retrieval_sessions': { status: 204, body: null },
+  'POST retrieval_logs': { status: 201, body: null },
+  'POST award_xp': { body: [{ xp: 1284, level: 3, streak: 4, awarded: 50 }] },
+  profiles: { body: { id: '00000000-0000-4000-8000-000000000001', xp: 1234, level: 3, streak: 4 } },
+};
+{
+  let aiMode = 'ok';
+  const turn = { reply: 'R1', feedback: 'Good', xp: 25, hints: ['H1', 'H2'] };
+  const { ctx, p, aiCalls } = await signedInPage(missionRest, async () => {
+    await new Promise((r) => setTimeout(r, 400));
+    return aiMode === 'quota' ? { status: 429, body: { error: { code: 'quota', message: 'limit' } } } : { body: { data: turn } };
+  });
+  const body = () => p.locator('main').innerText();
+  const box = () => p.getByLabel('Your reply (English)');
+
+  // 1. Open a mission.
+  await p.goto(`${BASE}/missions/${UUID_REAL}`, { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1500);
+  let text = await body();
+  check(text.includes('Allergy at table 4') && text.includes('TURN 1 / 7') && text.includes('You start!'), 'mission opens with its title, TURN 1 / 7 and "You start!"');
+  check((await p.title()) === 'Allergy at table 4 · PolyGo', `mission page title is "<title> · PolyGo" (got "${await p.title()}")`);
+  check(await p.locator('[role="img"][aria-label="Turn 1 of 7"]').count() === 1, 'turn pips are labelled "Turn 1 of 7"');
+
+  // 2. Send with Enter.
+  await box().fill('Hello, how can I help?');
+  await box().press('Enter');
+  await p.waitForTimeout(1200);
+  text = await body();
+  check(text.includes('R1') && text.includes('TURN 2 / 7'), 'Enter sends; the reply and TURN 2 / 7 appear');
+  check(await p.getByRole('button', { name: 'H1' }).count() === 1, 'suggested replies from the answer are shown');
+
+  // 3. Refresh keeps the conversation.
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1500);
+  text = await body();
+  check(text.includes('R1') && text.includes('TURN 2 / 7'), 'refresh keeps the conversation and the turn');
+
+  // 4. Double submit and IME Enter.
+  const before = aiCalls.length;
+  await box().fill('We have nut-free pasta.');
+  await p.getByRole('button', { name: 'Send' }).dblclick();
+  await p.waitForTimeout(1200);
+  check(aiCalls.length === before + 1, `double-clicking Send makes one AI call (made ${aiCalls.length - before})`);
+  const beforeIme = aiCalls.length;
+  await box().fill('こんにちは');
+  await box().dispatchEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true });
+  await p.waitForTimeout(800);
+  check(aiCalls.length === beforeIme, 'Enter while an IME is composing does not send');
+
+  // 5. Quota mid-mission.
+  aiMode = 'quota';
+  await box().fill('Anything else?');
+  await p.getByRole('button', { name: 'Send' }).click();
+  await p.waitForTimeout(1200);
+  check((await body()).includes("You've used today's AI turns. Your mission is saved, come back tomorrow."), 'quota mid-mission shows the mission quota message');
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1500);
+  text = await body();
+  check(text.includes('R1') && text.includes('Anything else?'), 'after a quota error and refresh the conversation and unsent message stay');
+  aiMode = 'ok';
+
+  // 6. Unknown scenarios go back to the picker.
+  for (const id of [UUID_GONE, 'ai-nope']) {
+    await p.goto(`${BASE}/missions/${id}`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(1500);
+    const gone = new URL(p.url()).pathname === '/missions'
+      && (await p.locator('body').innerText()).includes("That mission isn't available any more. Pick another one.");
+    check(gone, `unknown mission ${id} returns to /missions with a notice`);
+  }
+
+  // 7. A corrupt record starts a fresh mission.
+  const errorsBefore = pageErrors.length;
+  await p.evaluate(() => sessionStorage.setItem('polygo:mission:v1', '{bad'));
+  await p.goto(`${BASE}/missions/${UUID_REAL}`, { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1500);
+  check((await body()).includes('TURN 1 / 7') && pageErrors.length === errorsBefore, 'a corrupt saved mission starts a fresh one without errors');
+
+  // 8. Last turn completes the mission.
+  await p.evaluate(() => {
+    const r = JSON.parse(sessionStorage.getItem('polygo:mission:v1'));
+    r.turnsLeft = 1;
+    sessionStorage.setItem('polygo:mission:v1', JSON.stringify(r));
+  });
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1500);
+  await box().fill('Thank you, enjoy your meal.');
+  await p.getByRole('button', { name: 'Send' }).click();
+  await p.waitForTimeout(2000);
+  text = await body();
+  check(text.includes('MISSION COMPLETE') && text.includes('+50 XP'), 'the last turn shows MISSION COMPLETE and +50 XP');
+  await ctx.close();
+}
+{
+  // 9. A 90-character title fits a phone.
+  const { ctx, p } = await signedInPage(missionRest, async () => ({ body: { data: { reply: 'R', feedback: 'F', xp: 10, hints: [] } } }), 375);
+  await p.goto(`${BASE}/missions/${UUID_LONG}`, { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1500);
+  const fits = await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  check(fits && (await p.locator('main').innerText()).includes('TURN 1 / 7'), 'a long mission title fits a 375px screen');
   await ctx.close();
 }
 

@@ -25,7 +25,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         footer={
           <>
             <Button ref={cancelRef} variant="secondary" onClick={() => controller.resolve(false)}>
-              Cancel
+              {current?.cancelLabel ?? 'Cancel'}
             </Button>
             <Button
               ref={confirmRef}

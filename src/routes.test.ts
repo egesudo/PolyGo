@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LEGACY_REDIRECTS, VIEW_PATHS, VIEW_TITLES, viewForPath } from './routes';
+import { LEGACY_REDIRECTS, VIEW_PATHS, VIEW_TITLES, pageOwnsTitle, viewForPath } from './routes';
 import type { View } from './types';
 
 const views = Object.keys(VIEW_PATHS) as View[];
@@ -42,5 +42,19 @@ describe('routes', () => {
     expect(VIEW_TITLES['practice-tests']).toBe('Missions · PolyGo');
     expect(VIEW_TITLES.home).toBe('PolyGo — Speak it. Play it. Level up.');
     for (const v of views) expect(VIEW_TITLES[v]).toMatch(/PolyGo/);
+  });
+
+  it('maps a mission address to the missions view', () => {
+    expect(viewForPath('/missions/11111111-1111-4111-8111-111111111111')).toBe('practice-tests');
+    expect(viewForPath('/missions/ai-123')).toBe('practice-tests');
+    expect(viewForPath('/missions/a/b')).toBeNull();
+  });
+
+  it('lets the mission page set its own title', () => {
+    expect(pageOwnsTitle('/missions/x')).toBe(true);
+    expect(pageOwnsTitle('/missions/x/')).toBe(true);
+    expect(pageOwnsTitle('/missions')).toBe(false);
+    expect(pageOwnsTitle('/missions/')).toBe(false);
+    expect(pageOwnsTitle('/explorer')).toBe(false);
   });
 });
