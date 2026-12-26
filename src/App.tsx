@@ -13,7 +13,7 @@ import DashboardView from './views/DashboardView';
 import { HomeView } from './views/HomeView';
 import { VocabularyView } from './views/VocabularyView';
 import { PricingView } from './views/PricingView';
-import PracticeTestsView from './views/PracticeTestsView';
+import MissionsPage from './views/missions/MissionsPage';
 import WorldExplorerView from './views/WorldExplorerView';
 
 import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router';
@@ -151,7 +151,7 @@ export default function App() {
               </RequireSession>
             } />
             <Route path={VIEW_PATHS['practice-tests']} element={
-              <PracticeTestsView session={session} navigate={navigate} stats={stats} onXp={applyXpResult} />
+              <MissionsPage session={session} stats={stats} />
             } />
             <Route path={`${VIEW_PATHS['practice-tests']}/:missionId`} element={<MissionChat stats={stats} onXp={applyXpResult} />} />
             <Route path={VIEW_PATHS.explorer} element={<WorldExplorerView session={session} navigate={navigate} onXp={applyXpResult} level={stats.level} />} />

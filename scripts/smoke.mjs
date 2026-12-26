@@ -365,6 +365,79 @@ const missionRest = {
   await ctx.close();
 }
 
+// --- Mission picker ---
+{
+  const PICKER = [
+    { id: '44444444-4444-4444-8444-444444444444', title: 'Ordering Coffee', description: 'Order a coffee.', difficulty: 'A1', path: 'Direct', category: 'Social' },
+    { id: '55555555-5555-4555-8555-555555555555', title: 'Passport control', description: 'Answer the officer.', difficulty: 'B1', path: 'Direct', category: 'Travel' },
+    { id: UUID_REAL, title: 'Allergy at table 4', description: 'A guest says they have a nut allergy.', difficulty: 'B1', path: 'Job', role: 'Executive Chef', category: 'Kitchen' },
+    { id: '66666666-6666-4666-8666-666666666666', title: 'Cockpit check', description: 'Run the checklist.', difficulty: 'B1', path: 'Job', role: 'Airline Pilot', category: 'Flight' },
+    { id: UUID_LONG, title: LONG_TITLE, description: 'Call the insurer.', difficulty: 'A1', path: 'Direct', category: 'Admin' },
+  ];
+  const rest = { ...missionRest, 'GET retrieval_scenarios': (url) => {
+    const eq = url.searchParams.get('id');
+    return { body: eq ? PICKER.filter((x) => `eq.${x.id}` === eq) : PICKER };
+  } };
+  const generated = [1, 2, 3].map((n) => ({ title: `Fresh mission ${n}`, description: `New idea ${n}.` }));
+  const { ctx, p, aiCalls } = await signedInPage(rest, async (task) => (task === 'mission-scenarios'
+    ? { body: { data: generated } } : { body: { data: { reply: 'R', feedback: 'F', xp: 10, hints: [] } } }));
+  const main = () => p.locator('main').innerText();
+
+  await p.goto(`${BASE}/missions`, { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1500);
+  let text = await main();
+  check(text.includes('Pick a mission'), 'missions shows "Pick a mission"');
+  check(text.includes('2 missions for Daily life · A1'), 'the count line reads "2 missions for Daily life · A1" by default');
+
+  await p.getByRole('button', { name: 'B1', exact: true }).click();
+  await p.getByRole('button', { name: 'Work', exact: true }).click();
+  await p.waitForTimeout(300);
+  const roles = await p.getByLabel('Role').locator('option').allInnerTexts();
+  check(roles[0] === 'Airline Pilot', `roles are listed A–Z (first: ${roles[0]})`);
+  check((await main()).includes('1 mission for Airline Pilot · B1'), 'the count line names the role on the Work track');
+  await p.getByLabel('Role').selectOption('Executive Chef');
+  await p.waitForTimeout(300);
+  check(await p.getByRole('button', { name: 'Start Allergy at table 4' }).count() === 1, 'choosing a role shows its missions');
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1500);
+  check(await p.getByRole('button', { name: 'Start Allergy at table 4' }).count() === 1
+    && await p.getByRole('button', { name: 'B1', exact: true }).getAttribute('aria-pressed') === 'true', 'filters survive a refresh');
+
+  await p.getByRole('button', { name: 'Start Allergy at table 4' }).click();
+  await p.waitForTimeout(1500);
+  check(new URL(p.url()).pathname === `/missions/${UUID_REAL}` && (await main()).includes('TURN 1 / 7'), 'Start opens the mission address');
+  await p.getByRole('link', { name: 'Back to missions' }).click();
+  await p.waitForTimeout(1200);
+  check((await main()).includes('Continue: Allergy at table 4'), 'the picker offers to continue the unfinished mission');
+
+  const before = aiCalls.length;
+  await p.getByRole('button', { name: /Find me new missions/ }).click();
+  await p.waitForTimeout(1500);
+  check(aiCalls.length === before + 1 && aiCalls.at(-1).task === 'mission-scenarios', 'Find me new missions asks the AI once');
+  check(await p.getByText('NEW', { exact: true }).count() === 3, 'three new AI missions appear with a NEW chip');
+  const firstCard = await p.locator('[data-mission-card]').first().innerText();
+  check(firstCard.includes('Fresh mission'), 'new AI missions are listed first');
+
+  await p.goto(`${BASE}/missions?tab=tests`, { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1200);
+  check(await p.getByRole('tab', { name: 'Practice tests' }).getAttribute('aria-selected') === 'true', '?tab=tests opens the Practice tests tab');
+  await p.getByRole('tab', { name: 'Practice tests' }).focus();
+  await p.keyboard.press('ArrowLeft');
+  await p.waitForTimeout(300);
+  check(await p.getByRole('tab', { name: 'Missions' }).getAttribute('aria-selected') === 'true', 'arrow keys move between tabs');
+
+  const stale = [];
+  for (const path of ['/missions', '/missions?tab=tests', `/missions/${UUID_REAL}`]) {
+    await p.goto(BASE + path, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(1200);
+    const t = await p.locator('body').innerText();
+    for (const w of ['Global Progress', 'SECURE LINK', 'ABORT MISSION']) if (t.includes(w)) stale.push(`${path}: ${w}`);
+  }
+  check(stale.length === 0, `no leftover old mission wording${stale.length ? ': ' + stale.join(', ') : ''}`);
+  await ctx.close();
+}
+await fitsPhone('/missions');
+
 {
   // Poly lives in the page: no page shows a Poly fixed to the viewport.
   const fixedPoly = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-poly]')].some((svg) => {
