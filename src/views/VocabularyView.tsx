@@ -6,15 +6,15 @@ import AiErrorNotice from '../components/AiErrorNotice';
 import { supabase } from '../supabaseClient';
 import { LANGUAGES } from '../data';
 import { View } from '../types';
-import { useConfirm, useToast } from '../ui';
+import { PolyTip, useConfirm, useToast } from '../ui';
 
 interface VocabularyViewProps {
   session: any;
   navigate: (v: View) => void;
-  setIsAiProcessing: (v: boolean) => void;
+  level: number;
 }
 
-export function VocabularyView({ session, navigate, setIsAiProcessing }: VocabularyViewProps) {
+export function VocabularyView({ session, navigate, level }: VocabularyViewProps) {
   const user = session?.user;
   const [words, setWords] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,10 +28,7 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
   const [isGenerating, setIsGenerating] = useState(false);
   const [readingError, setReadingError] = useState<AiError | null>(null);
 
-  const setGenerating = (v: boolean) => {
-    setIsGenerating(v);
-    setIsAiProcessing(v);
-  };
+  const setGenerating = (v: boolean) => setIsGenerating(v);
   const [readingText, setReadingText] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [savedReadings, setSavedReadings] = useState<any[]>([]);
@@ -224,6 +221,8 @@ export function VocabularyView({ session, navigate, setIsAiProcessing }: Vocabul
           {isAdding ? 'Cancel' : 'Add New Word'}
         </button>
       </div>
+
+      <PolyTip level={level}>Save words you meet, then ask me for a reading.</PolyTip>
 
       <AnimatePresence>
         {isAdding && (

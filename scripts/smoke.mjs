@@ -237,6 +237,33 @@ async function signedInPage(rest = {}) {
   await ctx.close();
 }
 
+{
+  // Poly lives in the page: no page shows a Poly fixed to the viewport.
+  const fixedPoly = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-poly]')].some((svg) => {
+    for (let n = svg; n && n !== document.body; n = n.parentElement) {
+      if (getComputedStyle(n).position === 'fixed') return true;
+    }
+    return false;
+  }));
+  const pages = [];
+  for (const path of ['/', '/missions', '/explorer', '/pricing']) {
+    await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(800);
+    pages.push([path, await fixedPoly(page)]);
+    if (path === '/explorer') check((await page.locator('[data-poly]').count()) > 0, 'explorer shows Poly in the page');
+  }
+  const { ctx, p } = await signedInPage({ profiles: { body: { id: '00000000-0000-4000-8000-000000000001', xp: 1234, level: 3, streak: 4 } } });
+  for (const path of ['/vocabulary', '/dashboard']) {
+    await p.goto(BASE + path, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(1200);
+    pages.push([path, await fixedPoly(p)]);
+    check((await p.locator('[data-poly]').count()) > 0, `${path} shows Poly in the page`);
+  }
+  await ctx.close();
+  const bad = pages.filter(([, fixed]) => fixed).map(([path]) => path);
+  check(bad.length === 0, `no page shows a fixed Poly${bad.length ? ': ' + bad.join(', ') : ''}`);
+}
+
 check(dialogs.length === 0, `no browser alert/confirm/prompt dialogs${dialogs.length ? ': ' + dialogs.join(' | ') : ''}`);
 check(pageErrors.length === 0, `no uncaught page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
 await browser.close();

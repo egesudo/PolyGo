@@ -32,34 +32,22 @@ import { awardXp, type XpResult } from '../lib/xp';
 import { toCefr } from '../lib/levels';
 import AiErrorNotice from '../components/AiErrorNotice';
 import { View } from '../types';
-import PolyCompanion from '../components/PolyCompanion';
+import { Poly } from '../ui';
 
 import { supabase } from '../supabaseClient';
 
 interface PracticeTestsViewProps {
   session: any;
   navigate: (v: View) => void;
-  retrievalStats: any;
-  setRetrievalStats: any;
+  stats: { xp: number; level: number; streak: number };
   onXp: (result: XpResult | null) => void;
-  setIsAiProcessing: (v: boolean) => void;
-  setPolyStatus: (s: 'idle' | 'correct' | 'wrong' | 'levelUp') => void;
-  view: string;
-  isAiProcessing: boolean;
-  polyStatus: 'idle' | 'correct' | 'wrong' | 'levelUp';
 }
 
-export default function PracticeTestsView({ 
-  session, 
-  navigate, 
-  retrievalStats, 
-  setRetrievalStats, 
-  onXp, 
-  setIsAiProcessing,
-  setPolyStatus,
-  view,
-  isAiProcessing,
-  polyStatus
+export default function PracticeTestsView({
+  session,
+  navigate,
+  stats,
+  onXp,
 }: PracticeTestsViewProps) {
   const [step, setStep] = useState<'landing' | 'selection' | 'assessment-interface' | 'results' | 'retrieval-difficulty' | 'retrieval-selection' | 'retrieval-role' | 'retrieval-scenarios' | 'mission-interface' | 'writing-selection' | 'writing-interface'>('landing');
   const [mode, setMode] = useState<'tests' | 'retrieval' | 'writing'>('tests');
@@ -76,10 +64,9 @@ export default function PracticeTestsView({
   const [remainingTurns, setRemainingTurns] = useState(7);
   const [missionXP, setMissionXP] = useState(0);
 
-  const setGenerating = (v: boolean) => {
-    setIsGenerating(v);
-    setIsAiProcessing(v);
-  };
+  const setGenerating = (v: boolean) => setIsGenerating(v);
+  const isAiProcessing = isGenerating;
+  const setPolyStatus = (_s: 'idle' | 'correct' | 'wrong' | 'levelUp') => {};
   
   const [testError, setTestError] = useState<AiError | null>(null);
   const [testAttempt, setTestAttempt] = useState(0);
@@ -1276,15 +1263,7 @@ export default function PracticeTestsView({
                  <div className="lg:col-span-3 space-y-4">
                     <div className="bg-white border-4 border-black p-4 shadow-sm text-center">
                        <div className="relative mb-4">
-                              <PolyCompanion 
-                                 status={polyStatus} 
-                                 isGenerating={isAiProcessing} 
-                                 view="practice-tests"
-                                 position="relative"
-                                 scale={0.55}
-                                 level={retrievalStats.level}
-                                 xp={retrievalStats.xp}
-                              />
+                              <Poly level={stats.level} mood={isAiProcessing ? 'thinking' : 'idle'} size={96} className="mx-auto" />
                           <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-black text-white px-3 py-0.5 border border-white text-[8px] font-game uppercase">
                              POLY-DOR
                           </div>

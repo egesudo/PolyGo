@@ -32,6 +32,7 @@ import { callAi, AiError } from '../lib/aiClient';
 import { ensureSession } from '../lib/session';
 import { awardXp, type XpResult } from '../lib/xp';
 import AiErrorNotice from '../components/AiErrorNotice';
+import { PolyTip } from '../ui';
 
 // Map data URL
 const geoUrl = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
@@ -195,7 +196,7 @@ const HARDCODED_ARTICLES: Record<string, CountryArticle> = {
   }
 };
 
-export default function WorldExplorerView({ session, navigate, onXp }: { 
+export default function WorldExplorerView({ session, navigate, onXp, level }: { level: number; 
   session: any, 
   navigate: (view: any) => void,
   onXp: (result: XpResult | null) => void 
@@ -368,6 +369,9 @@ export default function WorldExplorerView({ session, navigate, onXp }: {
             Mission HQ
           </button>
         </div>
+      </div>
+      <div className="max-w-7xl mx-auto w-full px-6 mb-8 z-20">
+        <PolyTip level={level}>Pick a country and read a short story about it.</PolyTip>
       </div>
 
       {/* Filters Bar */}

@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { ArrowRight, BookMarked, Globe2, MessageSquare } from 'lucide-react';
-import PolyCompanion from '../components/PolyCompanion';
-import { Button, Card, Chip, cx } from '../ui';
+import { Button, Card, Chip, Poly, cx } from '../ui';
 import { VIEW_PATHS } from '../routes';
 
 const MODES = [
@@ -48,7 +47,7 @@ function QuestPreview() {
       </div>
       <div className="mt-5 flex items-end gap-4">
         <div className="hidden w-40 shrink-0 justify-center pl-4 pr-12 sm:flex" aria-hidden="true">
-          <PolyCompanion view="home" level={3} xp={0} position="relative" />
+          <Poly level={3} variant="full" size={96} />
         </div>
         <div className="min-w-0 flex-1 space-y-3">
           <p className="rounded-card rounded-bl-none border-[3px] border-ink bg-paper p-3">

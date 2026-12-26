@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Check } from 'lucide-react';
-import PolyCompanion from '../components/PolyCompanion';
-import { Button, Card, Field } from '../ui';
+import { Button, Card, Field, Poly } from '../ui';
 import { supabase, signInWithGoogle } from '../supabaseClient';
 import { validateAuthForm } from '../lib/validation';
 import { isGuest } from '../lib/session';
@@ -142,7 +141,7 @@ export default function AuthView({ navigate, onOpenLegal }: AuthViewProps) {
     <div className="mx-auto grid min-h-[calc(100vh-80px)] max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:px-8">
       <Card tone="sun" className="hidden flex-col gap-6 p-10 lg:flex">
         <div className="flex justify-center" aria-hidden="true">
-          <PolyCompanion view="auth" level={3} xp={0} position="relative" />
+          <Poly level={3} variant="full" size={140} />
         </div>
         <h2 className="text-4xl font-bold leading-tight">Keep your streak. Keep your Poly.</h2>
         <ul className="space-y-3 text-lg">

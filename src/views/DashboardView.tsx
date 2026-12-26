@@ -19,9 +19,9 @@ import {
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { View } from '../types';
-import { Button, Field, Modal, useConfirm, useToast } from '../ui';
+import { Button, Field, Modal, PolyTip, useConfirm, useToast } from '../ui';
 
-export default function DashboardView({ session, navigate }: { session: any, navigate: (v: View) => void }) {
+export default function DashboardView({ session, navigate, level }: { session: any, navigate: (v: View) => void, level: number }) {
   const user = session?.user;
   const fullName = user?.user_metadata?.full_name || 'Language Learner';
   const email = user?.email;
@@ -230,6 +230,10 @@ export default function DashboardView({ session, navigate }: { session: any, nav
           </div>
         </div>
       </div>
+
+      <PolyTip level={profile?.level ?? level}>
+        {(profile?.streak ?? 0) > 0 ? `Day ${profile.streak} of your streak. Keep it going!` : 'Start your streak today!'}
+      </PolyTip>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat, i) => (

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { XpResult } from './lib/xp';
 import { supabase, signInWithGoogle } from './supabaseClient';
-import PolyCompanion from './components/PolyCompanion';
 import CookieConsent from './components/CookieConsent';
 import LegalModal from './components/LegalModals';
 import { AboutView, ContactView } from './components/LegalViews';
@@ -34,33 +33,15 @@ export default function App() {
   const view = viewForPath(location.pathname);
   const [session, setSession] = useState<any>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
-  const [isAiProcessing, setIsAiProcessing] = useState(false);
-  const [isPolyCelebrating, setIsPolyCelebrating] = useState(false);
-  const [polyStatus, setPolyStatus] = useState<'idle' | 'correct' | 'wrong' | 'levelUp'>('idle');
   const [legalModal, setLegalModal] = useState<{ isOpen: boolean, type: 'tos' | 'privacy' }>({ isOpen: false, type: 'tos' });
 
-  // Global Retrieval/Level Stats (Lifted for Poly Companion)
-  const [retrievalStats, setRetrievalStats] = useState({ 
-    correct: 0, 
-    total: 0, 
-    xp: 0, 
-    streak: 0,
-    level: 1,
-    tokens: 50
-  });
+  // Server-backed XP, level and streak for the signed-in (or guest) profile.
+  const [stats, setStats] = useState({ xp: 0, level: 1, streak: 0 });
 
   // XP is awarded by the server (award_xp); this applies its result to the UI.
   const applyXpResult = (result: XpResult | null) => {
     if (!result) return;
-    setRetrievalStats(prev => {
-      const leveledUp = result.level > prev.level;
-      if (result.awarded > 0 || leveledUp) {
-        setIsPolyCelebrating(true);
-        setTimeout(() => setIsPolyCelebrating(false), 5000);
-        if (leveledUp) setPolyStatus('levelUp');
-      }
-      return { ...prev, xp: result.xp, level: result.level, streak: result.streak };
-    });
+    setStats({ xp: result.xp, level: result.level, streak: result.streak });
   };
 
   useEffect(() => {
@@ -103,14 +84,7 @@ export default function App() {
             // The profile row is created by a database trigger on signup.
             console.error("Profile fetch error:", error.message);
           } else if (data) {
-            setRetrievalStats({
-              correct: 0,
-              total: 0,
-              xp: data.xp,
-              streak: data.streak,
-              level: data.level,
-              tokens: data.tokens || 50
-            });
+            setStats({ xp: data.xp ?? 0, level: data.level ?? 1, streak: data.streak ?? 0 });
           }
         } catch (err) {
           console.error("Profile fetch error:", err);
@@ -162,7 +136,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <AppNav session={session} xp={retrievalStats.xp} onSignOut={handleSignOut} />
+      <AppNav session={session} xp={stats.xp} onSignOut={handleSignOut} />
 
       <main className="flex-grow pt-20">
         <AnimatePresence mode="wait">
@@ -171,27 +145,16 @@ export default function App() {
             <Route path={VIEW_PATHS.auth} element={<AuthView navigate={navigate} onOpenLegal={(type) => setLegalModal({ isOpen: true, type })} />} />
             <Route path={VIEW_PATHS.dashboard} element={
               <RequireSession session={session} isChecking={isAuthChecking}>
-                <DashboardView session={session} navigate={navigate} />
+                <DashboardView session={session} navigate={navigate} level={stats.level} />
               </RequireSession>
             } />
             <Route path={VIEW_PATHS['practice-tests']} element={
-              <PracticeTestsView 
-                session={session} 
-                navigate={navigate} 
-                retrievalStats={retrievalStats}
-                setRetrievalStats={setRetrievalStats}
-                onXp={applyXpResult}
-                setIsAiProcessing={setIsAiProcessing}
-                setPolyStatus={setPolyStatus}
-                view="practice-tests"
-                isAiProcessing={isAiProcessing}
-                polyStatus={polyStatus}
-              />
+              <PracticeTestsView session={session} navigate={navigate} stats={stats} onXp={applyXpResult} />
             } />
-            <Route path={VIEW_PATHS.explorer} element={<WorldExplorerView session={session} navigate={navigate} onXp={applyXpResult} />} />
+            <Route path={VIEW_PATHS.explorer} element={<WorldExplorerView session={session} navigate={navigate} onXp={applyXpResult} level={stats.level} />} />
             <Route path={VIEW_PATHS.vocabulary} element={
               <RequireSession session={session} isChecking={isAuthChecking}>
-                <VocabularyView session={session} navigate={navigate} setIsAiProcessing={setIsAiProcessing} />
+                <VocabularyView session={session} navigate={navigate} level={stats.level} />
               </RequireSession>
             } />
             <Route path={VIEW_PATHS.pricing} element={<PricingView />} />
@@ -205,16 +168,6 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      {view !== 'practice-tests' && view !== 'home' && view !== 'auth' && (
-        <PolyCompanion 
-          view={view ?? 'not-found'} 
-          level={retrievalStats.level} 
-          xp={retrievalStats.xp} 
-          isGenerating={isAiProcessing} 
-          celebrating={isPolyCelebrating}
-          status={polyStatus}
-        />
-      )}
 
       <CookieConsent />
 
