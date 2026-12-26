@@ -36,3 +36,15 @@ export const TEXT_PAIRS: ReadonlyArray<[fg: ColorName | 'white', bg: ColorName]>
   ['white', 'ink'],
   ['sun', 'ink'],
 ];
+
+/** Poly's skin per level band (decorative SVG fills, flat colours, no gradients). */
+export const POLY_SKINS = {
+  grey: '#9CA3AF',
+  green: '#22C55E',
+  blue: '#3B82F6',
+  purple: '#A855F7',
+  orange: '#F97316',
+  gold: '#FACC15',
+} as const;
+
+export type PolySkinName = keyof typeof POLY_SKINS;

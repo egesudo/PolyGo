@@ -4,7 +4,7 @@ import { cx } from './cx';
 type CardProps = {
   interactive?: boolean;
   as?: 'div' | 'section' | 'article' | 'li';
-  tone?: 'card' | 'sun' | 'sky' | 'grape' | 'pop' | 'paper';
+  tone?: 'card' | 'sun' | 'sky' | 'grape' | 'pop' | 'paper' | 'win';
   className?: string;
   children: React.ReactNode;
 } & React.HTMLAttributes<HTMLElement>;
@@ -16,6 +16,7 @@ const TONES = {
   pop: 'bg-pop text-ink',
   sky: 'bg-sky text-white',
   grape: 'bg-grape text-white',
+  win: 'bg-win-soft text-ink',
 } as const;
 
 export function Card({ interactive = false, as = 'div', tone = 'card', className, children, ...rest }: CardProps) {
